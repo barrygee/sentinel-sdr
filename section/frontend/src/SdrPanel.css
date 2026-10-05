@@ -1,0 +1,2105 @@
+#sdr-panel {
+  position: fixed;
+  top: var(--nav-height);
+  bottom: var(--footer-height);
+  left: 0;
+  width: 380px;
+  background: rgba(var(--canvas-rgb), 0.92);
+  border-right: none;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  transform: translateX(0);
+  transition: transform 0.2s ease;
+}
+
+#sdr-panel-panes {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+}
+
+#sdr-panel-panes::-webkit-scrollbar {
+  display: none;
+}
+
+#msb-pane-radio #sdr-panel-panes {
+  flex: none;
+  overflow-y: visible;
+}
+
+/* The connection-dot family (.sdr-conn-dot, .sdr-dot-off/-on) lives with its
+   sole renderer, SdrDeviceSelector.vue (B10 CSS co-location). */
+
+.sdr-radio-section {
+  padding: 14px 20px;
+}
+
+.sdr-radio-section--tight {
+  padding-top: 10px;
+}
+
+.sdr-radio-section--device {
+  padding-top: 20px;
+  padding-bottom: 4px;
+}
+
+.sdr-group-toggle {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 0 28px;
+  height: 38px;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background 0.12s;
+}
+
+.sdr-group-toggle:hover {
+  background: rgba(var(--ink-rgb), 0.03);
+}
+
+.sdr-group-body {
+  flex-shrink: 0;
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height 0.25s ease;
+}
+
+.sdr-group-body-expanded {
+  max-height: 2000px;
+}
+
+.sdr-field-label {
+  display: block;
+  font-family: var(--font-primary, 'Barlow', sans-serif);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(var(--ink-rgb), 0.25);
+  margin-bottom: 8px;
+}
+
+.sdr-radio-section .sdr-field-label {
+  color: var(--ink-strong);
+}
+
+/* The device-dropdown family (the .sdr-device-* trigger shell, teleported
+   menu and item rules) lives with BaseSelectMenu.vue, the primitive whose
+   template and picker slots render it (B10 CSS co-location). The
+   .sdr-search-adhoc-col contextual override further down stays with its
+   context — higher specificity, order-immune. */
+
+.sdr-mode-pills {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.sdr-mode-pill {
+  flex: 1;
+  background: rgba(var(--ink-rgb), 0.08);
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-primary, 'Barlow', sans-serif);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  color: rgba(var(--ink-rgb), 0.5);
+  padding: 0;
+  height: 28px;
+  text-transform: uppercase;
+  transition:
+    background 0.15s,
+    color 0.15s;
+  white-space: nowrap;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.sdr-mode-pill:hover {
+  background: rgba(var(--ink-rgb), 0.15);
+  color: var(--ink-strong);
+}
+
+.sdr-mode-pill.active {
+  background: rgba(var(--accent-rgb), 0.12);
+  color: var(--accent-text);
+}
+
+.sdr-mode-pill.active:hover {
+  background: rgba(var(--accent-rgb), 0.12);
+  color: var(--accent-text);
+}
+
+.sdr-mode-pill:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Tighten the gap above the large frequency display (the device dropdown above
+   already leaves a small bottom inset). */
+.sdr-radio-section--freq {
+  padding-top: 6px;
+}
+
+.sdr-freq-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 0;
+}
+
+.sdr-freq-input-large {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  field-sizing: content;
+  font-family: 'Barlow Condensed', 'Barlow', sans-serif;
+  font-size: 36px;
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-strong);
+  /* Transparent (not the panel colour) so the input stays invisible against
+     whatever background the hosting side panel uses. */
+  background: transparent;
+  border: none;
+  border-radius: 2px;
+  padding: 0;
+  height: 48px;
+  text-align: left;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.sdr-freq-input-large:hover {
+  /* Hint that the field is scrollable to step the digit under the cursor. */
+  cursor: ns-resize;
+}
+
+.sdr-freq-input-large:focus {
+  background: transparent;
+  cursor: text;
+}
+
+/* The frequency readout is tuned by scrolling its digits, not by keyboard entry,
+   so it deliberately opts out of the global accent :focus-visible ring (a11y.css).
+   The override needs !important to beat that global rule's own !important. */
+.sdr-freq-input-large:focus-visible {
+  outline: none !important;
+}
+
+.sdr-freq-input-large::placeholder {
+  color: rgba(var(--ink-rgb), 0.2);
+}
+
+.sdr-freq-input-large:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+.sdr-freq-unit {
+  flex-shrink: 0;
+  margin-left: 2px;
+  font-family: 'Barlow Condensed', 'Barlow', sans-serif;
+  font-size: 18px;
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  color: rgba(var(--ink-rgb), 0.6);
+}
+
+.sdr-freq-name {
+  margin-top: 4px;
+  margin-bottom: 20px;
+  /* Nudge right so the first letter left-aligns with the first digit of the
+     frequency above — the large freq <input> sits ~4px in from the row edge. */
+  padding-left: 4px;
+  font-family: 'Barlow Condensed', 'Barlow', sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(var(--ink-rgb), 0.7);
+}
+
+.sdr-tune-btn {
+  flex-shrink: 0;
+  color: var(--accent-text);
+  padding: 0;
+  width: 28px;
+}
+
+.sdr-tune-btn:hover {
+  color: var(--accent-text);
+}
+
+.sdr-stop-btn {
+  color: rgba(var(--sev-error-rgb), 0.75);
+}
+
+.sdr-stop-btn:hover {
+  background: rgba(var(--sev-error-rgb), 0.15) !important;
+  color: var(--sev-error);
+}
+
+.sdr-tune-btn:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.sdr-freq-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.sdr-freq-actions-row .sdr-tune-btn {
+  flex: 1;
+  height: 28px;
+}
+
+/* The slider-row header family (.sdr-slider-header/-val) lives with
+   SdrSettingsAccordion.vue — the one component containing both renderers
+   (BaseSliderRow rows + the hand-rolled SAMPLE RATE header) — and the range
+   input chrome (.sdr-panel-slider) with its sole renderer, BaseSliderRow.vue
+   (B10 CSS co-location). */
+
+/* The AGC checkbox family (.sdr-agc-row / .sdr-checkbox-*) lives with its sole
+   renderer, SdrSettingsAccordion.vue (B10 CSS co-location). */
+
+.sdr-signal-segments {
+  display: flex;
+  gap: 3px;
+  width: 100%;
+  height: 10px;
+}
+
+.sdr-signal-seg {
+  flex: 1;
+  height: 100%;
+  border-radius: 1px;
+  background: rgba(var(--ink-rgb), 0.08);
+  transition: background 0.08s ease;
+}
+
+.sdr-signal-seg--on {
+  background: var(--accent);
+}
+
+.sdr-signal-segments--muted .sdr-signal-seg--on {
+  background: rgba(var(--ink-rgb), 0.25);
+}
+
+.sdr-scan-controls {
+  padding: 0 20px 0;
+  margin-top: 1px;
+  transition: background 0.12s;
+}
+
+.sdr-settings-controls {
+  padding: 0 20px 0;
+  margin-top: 1px;
+  transition: background 0.12s;
+}
+
+/* Direct-child :has — a nested accordion left expanded inside a COLLAPSED
+   section (e.g. SETTINGS inside CONTROLS) must not give the wrapper its
+   expanded bottom padding while hidden. */
+.sdr-scan-controls:has(> .sdr-frequency-manager-accordion-toggle-expanded),
+.sdr-settings-controls:has(> .sdr-frequency-manager-accordion-toggle-expanded) {
+  background: transparent;
+  padding-bottom: 16px;
+}
+
+.sdr-settings-controls:has(> .sdr-frequency-manager-accordion-toggle-expanded) {
+  padding-bottom: 0;
+}
+
+.sdr-scan-controls:has(> .sdr-frequency-manager-accordion-toggle-expanded)
+  .sdr-scanner-header-row.sdr-frequency-manager-accordion-toggle-expanded,
+.sdr-settings-controls:has(> .sdr-frequency-manager-accordion-toggle-expanded)
+  .sdr-scanner-header-row.sdr-frequency-manager-accordion-toggle-expanded {
+  background: transparent;
+}
+
+.sdr-settings-controls
+  > .sdr-scanner-header-row:not(.sdr-frequency-manager-accordion-toggle-expanded) {
+  margin-bottom: 0;
+}
+
+.sdr-settings-controls .sdr-radio-section {
+  padding: 10px 0;
+}
+
+.sdr-settings-controls .sdr-radio-section:first-of-type {
+  padding-top: 0;
+}
+
+/* MODE accordion (mode pills / DMR-P25 / signal meter) — the nested
+   sections drop their pane-level 20px side padding like SETTINGS rows do,
+   since the accordion wrapper already provides it. */
+#sdr-mode-section .sdr-radio-section {
+  padding: 10px 0;
+}
+
+#sdr-mode-section .sdr-radio-section:first-of-type {
+  padding-top: 0;
+}
+
+.sdr-settings-controls .sdr-radio-section.sdr-agc-row {
+  padding-bottom: 20px;
+}
+
+.sdr-scan-groups-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+/* Top and bottom padding both stay tight: the Add Frequency row above already
+   pads below its button, and the first frequency row below brings its own 11px
+   top padding, so larger values here read as dead gaps rather than separation —
+   most visibly when the filter is collapsed and the padding is all that stands
+   between the button, the GROUPS header and the start of the list. */
+.sdr-frequency-manager-groups-filter {
+  padding: 6px 24px 4px;
+}
+
+/* Match the Scanner GROUPS title→chips gap (8px) so both group pickers read
+   consistently. Scoped to this wrapper so other section accordions keep their
+   own header spacing. */
+.sdr-frequency-manager-groups-filter
+  .sdr-scanner-header-row.sdr-frequency-manager-accordion-toggle {
+  margin-bottom: 8px;
+}
+
+/* Collapsed, there are no chips to separate from the title, so the 8px above
+   only pushes the frequency list further from the GROUPS header. */
+.sdr-frequency-manager-groups-filter
+  .sdr-scanner-header-row.sdr-frequency-manager-accordion-toggle:not(
+    .sdr-frequency-manager-accordion-toggle-expanded
+  ) {
+  margin-bottom: 0;
+}
+
+.sdr-frequency-manager-groups-filter-row {
+  margin-bottom: 4px;
+}
+
+.sdr-scan-group-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 14px;
+  background: rgba(var(--ink-rgb), 0.06);
+  border: 1px solid transparent;
+  border-radius: 2px;
+  font-family: var(--font-primary, 'Barlow', sans-serif);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(var(--ink-rgb), 0.7);
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background 0.15s,
+    border-color 0.15s;
+}
+
+.sdr-scan-group-chip:hover:not(:disabled) {
+  background: rgba(var(--ink-rgb), 0.12);
+  color: var(--accent-text);
+}
+
+.sdr-scan-group-chip.sdr-scan-group-chip-active {
+  color: var(--accent-text);
+  background: rgba(var(--accent-rgb), 0.12);
+  border-color: transparent;
+}
+
+.sdr-scan-group-chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sdr-search-adhoc-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 4px 0 14px;
+}
+
+.sdr-search-adhoc-col {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.sdr-search-adhoc-col .sdr-field-label {
+  margin-bottom: 6px;
+  color: var(--ink-strong);
+  font-size: 9px;
+}
+
+.sdr-panel-input.sdr-search-adhoc-input {
+  width: 100%;
+  height: 38px;
+  background: rgba(var(--ink-rgb), 0.06);
+  border: none;
+  color: var(--ink-strong);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  padding: 0 14px;
+  box-sizing: border-box;
+}
+
+.sdr-panel-input.sdr-search-adhoc-input:focus {
+  border: none;
+  outline: none;
+}
+
+.sdr-search-adhoc-input::placeholder {
+  color: rgba(var(--ink-rgb), 0.4);
+}
+
+.sdr-search-adhoc-input:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sdr-search-adhoc-input[type='number']::-webkit-outer-spin-button,
+.sdr-search-adhoc-input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.sdr-search-adhoc-input[type='number'] {
+  -moz-appearance: textfield;
+}
+
+.sdr-search-adhoc-col .sdr-device-dropdown {
+  width: 100%;
+  height: 38px;
+}
+
+.sdr-search-adhoc-col--play {
+  flex: 0 0 auto;
+  width: 38px;
+}
+
+.sdr-search-adhoc-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 38px;
+  height: 38px;
+  background: rgba(var(--ink-rgb), 0.08);
+  border: none;
+  color: var(--accent-text);
+  cursor: pointer;
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+
+/* Scanner-row play button: 28px square, matching the saved-ranges play buttons. */
+.sdr-scan-btns-row--left .sdr-search-adhoc-play {
+  width: 28px;
+  height: 28px;
+}
+
+.sdr-search-adhoc-play:hover:not(:disabled) {
+  background: rgba(var(--accent-rgb), 0.18);
+}
+
+.sdr-search-adhoc-play:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.sdr-search-adhoc-play--active {
+  background: rgba(var(--sev-error-rgb), 0.18);
+  color: var(--sev-error);
+}
+
+.sdr-search-adhoc-play--active:hover:not(:disabled) {
+  background: rgba(var(--sev-error-rgb), 0.28);
+}
+
+.sdr-search-range-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0 -20px 12px;
+}
+
+.sdr-search-range-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  /* The list uses margin: 0 -20px to let the hover span full width; the matching
+     20px left/right padding pulls the row content (text + play button) back onto
+     the panel's content margin, so the play button aligns with the other panel
+     elements' right edge instead of overhanging it. */
+  padding: 0 20px;
+  background: none;
+  border: none;
+  text-align: left;
+  transition: background 0.12s;
+  font-family: var(--font-primary, 'Barlow', sans-serif);
+  color: rgba(var(--ink-rgb), 0.7);
+}
+
+.sdr-search-range-item:hover:not(:disabled) {
+  background: rgba(var(--ink-rgb), 0.06);
+}
+
+.sdr-search-range-item-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-width: 0;
+  /* No left inset: the label/frequency text lines up with the "S" of the
+     SAVED RANGES heading (the panel content margin). */
+  padding: 13px 4px 13px 0;
+  background: none;
+  border: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.sdr-search-range-item-body:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sdr-search-range-item-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  background: rgba(var(--ink-rgb), 0.08);
+  border: none;
+  border-radius: 2px;
+  color: var(--accent-text);
+  cursor: pointer;
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+
+.sdr-search-range-item-play:hover:not(:disabled) {
+  background: rgba(var(--accent-rgb), 0.18);
+}
+
+.sdr-search-range-item-play:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.sdr-search-range-item-play--active {
+  background: rgba(var(--sev-error-rgb), 0.18);
+  color: var(--sev-error);
+}
+
+.sdr-search-range-item-play--active:hover:not(:disabled) {
+  background: rgba(var(--sev-error-rgb), 0.28);
+}
+
+.sdr-search-range-item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sdr-search-range-primary {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-strong);
+}
+
+.sdr-search-range-secondary {
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(var(--ink-rgb), 0.5);
+}
+
+.sdr-scanner-header-row.sdr-frequency-manager-accordion-toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% + 40px);
+  height: 44px;
+  margin: 0 -20px 4px;
+  padding: 0 44px 0 20px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  transition: background 0.12s;
+}
+
+.sdr-scanner-header-row {
+  background: none;
+}
+
+/* Accordion section headers signal hover by lighting their chevron accent —
+   NOT by a background wash, which read as heavy across a panel of stacked
+   section bars. The chevron already transitions `color`, and expanded state
+   uses the same accent, so hovering a collapsed header previews where it is
+   going. Applied consistently to every side panel's section accordions
+   (SDR here, .sip-toggle / .spp-filter-toggle in the Space panels). */
+.sdr-scanner-header-row:hover .sdr-frequency-manager-accordion-chevron {
+  color: var(--accent-text);
+}
+
+.sdr-scanner-header-row .sdr-field-label.sdr-frequency-manager-scanner-title {
+  margin-bottom: 0;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--ink-strong);
+  text-transform: uppercase;
+}
+
+.sdr-scanner-header-row .sdr-scan-state-row {
+  margin-left: auto;
+}
+
+.sdr-scanner-header-row .sdr-frequency-manager-accordion-chevron {
+  position: absolute;
+  right: 20px;
+  top: 0;
+  height: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.sdr-scan-subsection-label {
+  font-family: var(--font-primary, 'Barlow', sans-serif);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-strong);
+  /* Matches the .sdr-field-label title→content gap used across the other
+     panel sections (MODULATION, SIGNAL, etc.) so GROUPS lines up with them. */
+  margin-bottom: 8px;
+}
+
+.sdr-scan-groups-row + .sdr-scan-subsection-label {
+  margin-top: 20px;
+}
+
+.sdr-scan-state-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sdr-scan-state-label {
+  font-family: var(--font-primary, 'Barlow', sans-serif);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(var(--ink-rgb), 0.7);
+}
+
+.sdr-scan-btns-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.sdr-scan-btns-row--left {
+  justify-content: flex-start;
+}
+
+.sdr-panel-btn.sdr-scan-btn {
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  min-width: 64px;
+  padding: 0 12px;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  color: rgba(var(--ink-rgb), 0.5);
+  background: rgba(var(--ink-rgb), 0.08);
+  border-radius: 2px;
+}
+
+.sdr-scan-btn:not(:disabled):hover {
+  color: var(--accent-text);
+  background: rgba(var(--ink-rgb), 0.15);
+}
+
+.sdr-add-freq-btn {
+  height: 36px;
+  padding: 0 18px;
+  background: rgba(var(--ink-rgb), 0.06);
+  border: none;
+  border-radius: 2px;
+  color: var(--accent-text);
+  font-family: var(--font-primary, 'Barlow', sans-serif);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.sdr-add-freq-btn:hover:not(:disabled) {
+  color: var(--accent-text);
+  background: rgba(var(--ink-rgb), 0.12);
+}
+
+.sdr-add-freq-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sdr-frequency-manager-add-freq-row {
+  display: flex;
+  justify-content: flex-start;
+  padding: 18px 24px;
+}
+
+.sdr-frequency-manager-accordion-toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  transition: background 0.12s;
+}
+
+/* See the .sdr-scanner-header-row:hover note — chevron accent, no background. */
+.sdr-frequency-manager-accordion-toggle:hover .sdr-frequency-manager-accordion-chevron {
+  color: var(--accent-text);
+}
+
+.sdr-frequency-manager-accordion-chevron {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: rgba(var(--ink-rgb), 0.25);
+  transition:
+    transform 0.2s ease,
+    color 0.15s;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.sdr-frequency-manager-accordion-toggle-expanded .sdr-frequency-manager-accordion-chevron {
+  transform: rotate(0deg);
+  color: var(--accent-text);
+}
+
+.sdr-field-label.sdr-frequency-manager-scanner-title {
+  margin-bottom: 16px;
+}
+
+/* The GROUPS tab's add-row family (.sdr-frequency-manager-group-add-row and
+   .sdr-panel-add-row) lives with its sole renderer, SdrGroupsTab.vue (B10
+   CSS co-location). */
+
+.sdr-freq-row-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.sdr-freq-row-group-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 10px;
+  background: rgba(var(--accent-rgb), 0.12);
+  border-radius: 2px;
+  font-family: var(--font-primary, 'Barlow', sans-serif);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+
+.sdr-editfreq-body {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow: hidden;
+  max-height: 0;
+  opacity: 0;
+  padding: 0 28px;
+  transition:
+    max-height 0.2s ease,
+    opacity 0.2s ease,
+    padding 0.2s ease;
+}
+
+.sdr-editfreq-body.expanded {
+  /* Tall enough to fit the RADIO SETTINGS grid plus the label/freq/mode/groups/
+     notes fields without clipping the last rows (overflow is hidden for the
+     expand animation). */
+  max-height: 1600px;
+  opacity: 1;
+  padding: 20px 28px 28px;
+}
+
+.sdr-editfreq-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.sdr-editfreq-field .sdr-field-label {
+  margin-bottom: 10px;
+  color: var(--ink-strong);
+}
+
+.sdr-editfreq-body .sdr-panel-input {
+  height: 36px;
+  background: rgba(var(--ink-rgb), 0.06);
+  border: none;
+  color: var(--ink-strong);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  padding: 0 12px;
+}
+
+.sdr-editfreq-body .sdr-panel-input:focus {
+  border: none;
+}
+
+.sdr-editfreq-body .sdr-panel-input::placeholder {
+  color: rgba(var(--ink-rgb), 0.4);
+}
+
+.sdr-editfreq-body .sdr-panel-textarea {
+  height: auto;
+  min-height: 96px;
+  padding: 10px 12px;
+  resize: none;
+  overflow-y: auto;
+  font-family: inherit;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+
+/* Per-frequency tuning settings (RF gain / bandwidth / squelch / volume /
+   sample rate / waterfall view) in the add & edit frequency forms. Two-column
+   grid of labelled compact inputs. */
+.sdr-ef-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Match the 20px field-to-field rhythm of the form, and a 12px column gap. */
+  gap: 20px 12px;
+}
+
+.sdr-ef-setting {
+  display: flex;
+  flex-direction: column;
+  /* Label spacing comes from .sdr-field-label's margin-bottom (10px), matching
+     the FREQ/LABEL fields above — no extra gap here. */
+  gap: 0;
+  min-width: 0;
+}
+
+.sdr-editfreq-body .sdr-ef-setting-input {
+  width: 100%;
+}
+
+/* SAMPLE RATE custom dropdown: match the 36px height of the sibling inputs (the
+   base device-dropdown is 34px). */
+.sdr-ef-setting .sdr-ef-setting-dropdown {
+  height: 36px;
+}
+
+/* Number inputs: no spinner arrows (Chrome/Safari + Firefox). */
+.sdr-editfreq-body .sdr-ef-setting-input[type='number']::-webkit-outer-spin-button,
+.sdr-editfreq-body .sdr-ef-setting-input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.sdr-editfreq-body .sdr-ef-setting-input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* "RADIO SETTINGS" accordion header inside the add/edit form. Self-contained
+   (not the full-bleed freq-manager accordion) so it fits the form's padding. */
+.sdr-ef-settings-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  /* ChevronIcon strokes with currentColor. */
+  color: rgba(var(--ink-rgb), 0.5);
+}
+
+/* The form-variant accordion never had a hover background to drop, but it gets
+   the same chevron-accent hover so both BaseAccordionSection variants agree.
+   Only the chevron shifts: it strokes with currentColor, while the title sets
+   its own var(--ink-strong). */
+.sdr-ef-settings-toggle:hover {
+  color: var(--accent-text);
+}
+
+.sdr-ef-settings-toggle-title {
+  font-family: var(--font-primary, 'Barlow', sans-serif);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-strong);
+}
+
+/* Gap between the header and the grid when the accordion is expanded. */
+.sdr-ef-settings-toggle + .sdr-ef-settings-grid {
+  margin-top: 4px;
+}
+
+/* Center the toggle vertically against the RF GAIN input beside it: the wrapper
+   matches the input's 36px height so the shorter (18px) toggle sits mid-input. */
+.sdr-ef-toggle-wrap {
+  display: flex;
+  align-items: center;
+  height: 36px;
+}
+
+/* AUTO (AGC) toggle switch — matches the app's settings toggles (pill track,
+   green when on). */
+.sdr-ef-toggle {
+  position: relative;
+  width: 36px;
+  height: 18px;
+  border-radius: 9px;
+  border: 1px solid rgba(var(--ink-rgb), 0.2);
+  background: rgba(var(--ink-rgb), 0.04);
+  cursor: pointer;
+  padding: 0;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+
+.sdr-ef-toggle.is-on {
+  background: rgba(var(--accent-rgb), 0.2);
+  border-color: rgba(var(--accent-rgb), 0.6);
+}
+
+.sdr-ef-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(var(--ink-rgb), 0.55);
+  transition:
+    left 0.15s,
+    background 0.15s;
+}
+
+.sdr-ef-toggle.is-on .sdr-ef-toggle-thumb {
+  background: var(--accent);
+  left: 20px;
+}
+
+/* Single column on the narrowest screens so the inputs stay usable. */
+@media (max-width: 360px) {
+  .sdr-ef-settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sdr-editfreq-body .sdr-panel-input.sdr-input-error,
+.sdr-editfreq-body .sdr-mode-pills.sdr-input-error {
+  box-shadow:
+    inset 0 0 0 1px var(--sev-error),
+    0 0 0 1px rgba(var(--sev-error-rgb), 0.35);
+}
+
+.sdr-editfreq-body .sdr-field-error {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--sev-error);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sdr-editfreq-body .sdr-mode-pill {
+  height: 28px;
+  background: rgba(var(--ink-rgb), 0.08);
+  border: none;
+  border-radius: 0;
+  color: rgba(var(--ink-rgb), 0.5);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+}
+
+.sdr-editfreq-body .sdr-mode-pill:hover {
+  background: rgba(var(--ink-rgb), 0.15);
+  color: var(--ink-strong);
+}
+
+.sdr-editfreq-body .sdr-mode-pill.active {
+  background: rgba(var(--accent-rgb), 0.12);
+  color: var(--accent-text);
+}
+
+.sdr-editfreq-body .sdr-mode-pill.active:hover {
+  background: rgba(var(--accent-rgb), 0.12);
+  color: var(--accent-text);
+}
+
+.sdr-editfreq-body .sdr-mode-pills {
+  gap: 4px;
+}
+
+.sdr-editfreq-body .sdr-fmod-groups {
+  gap: 4px;
+}
+
+.sdr-editfreq-body .sdr-editfreq-actions {
+  margin-top: 8px;
+}
+
+.sdr-editfreq-body .sdr-panel-btn {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--ink-strong);
+}
+
+.sdr-addfreq-title-row {
+  padding: 0 0 4px;
+}
+
+.sdr-addfreq-title-row .sdr-scanner-section-label {
+  color: rgba(var(--ink-rgb), 0.6);
+}
+
+.sdr-editfreq-body .sdr-ef-gpill {
+  height: 28px;
+  background: rgba(var(--ink-rgb), 0.06);
+  border-radius: 2px;
+  color: rgba(var(--ink-rgb), 0.85);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  flex: 0 0 auto;
+  padding: 0 14px;
+}
+
+.sdr-editfreq-body .sdr-ef-gpill:hover {
+  background: rgba(var(--ink-rgb), 0.12);
+  color: var(--ink-strong);
+}
+
+.sdr-editfreq-body .sdr-ef-gpill.active {
+  background: rgba(var(--accent-rgb), 0.12);
+  color: var(--accent-text);
+}
+
+.sdr-editfreq-body .sdr-ef-gpill.active:hover {
+  background: rgba(var(--accent-rgb), 0.12);
+  color: var(--accent-text);
+}
+
+.sdr-editfreq-field .sdr-mode-pills {
+  flex-wrap: nowrap;
+}
+
+.sdr-fmod-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sdr-editfreq-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sdr-editfreq-actions-right {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.sdr-editfreq-save-btn,
+.sdr-editfreq-body .sdr-editfreq-save-btn {
+  --ba-ghost-bg: rgba(var(--ink-rgb), 0.08);
+  --ba-ghost-color: var(--ink-strong);
+}
+
+.sdr-editfreq-save-btn:hover,
+.sdr-editfreq-body .sdr-editfreq-save-btn:hover {
+  --ba-ghost-hover-bg: rgba(var(--ink-rgb), 0.14);
+  --ba-ghost-hover-color: var(--ink-strong);
+}
+
+.sdr-panel-input {
+  background: rgba(var(--ink-rgb), 0.04);
+  border: 1px solid rgba(var(--ink-rgb), 0.1);
+  border-radius: 2px;
+  color: rgba(var(--ink-rgb), 0.85);
+  font-family: var(--font-primary, 'Barlow', sans-serif);
+  font-size: 11px;
+  padding: 6px 8px;
+  outline: none;
+  transition: border-color 0.15s;
+  box-sizing: border-box;
+}
+
+.sdr-panel-input:focus {
+  border-color: rgba(var(--accent-rgb), 0.5);
+}
+
+.sdr-panel-input::placeholder {
+  color: rgba(var(--ink-rgb), 0.2);
+}
+
+/* Chrome comes from BaseButton's ghost variant; these custom properties
+   restyle its light default to the panel's dark flat look. Each pre-BaseButton
+   rule of this family maps 1:1 onto a hook under its ORIGINAL selector so the
+   family's cascade (the save-btn / group-add-row context overrides above)
+   resolves exactly as before. Layout (flex centring) stays here — the variant
+   doesn't own it. */
+.sdr-panel-btn {
+  --ba-ghost-bg: rgba(var(--ink-rgb), 0.08);
+  --ba-ghost-color: rgba(var(--ink-rgb), 0.5);
+  --ba-ghost-font-size: 9px;
+  --ba-ghost-font-weight: 700;
+  --ba-ghost-padding: 0 14px;
+  --ba-ghost-height: 28px;
+  --ba-ghost-radius: 0;
+  --ba-disabled-opacity: 0.3;
+  --ba-disabled-cursor: default;
+  display: inline-flex;
+  align-items: center;
+}
+
+.sdr-panel-btn:hover {
+  --ba-ghost-hover-bg: rgba(var(--ink-rgb), 0.1);
+  --ba-ghost-hover-color: var(--ink-strong);
+}
+
+.sdr-panel-empty {
+  padding: 28px 28px;
+  font-family: var(--font-primary, 'Barlow', sans-serif);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  /* WCAG 1.4.3 (AA): ~4.5:1 against the panel background — rgba(…, 0.18) only
+     managed ~1.68:1. */
+  color: rgba(var(--ink-rgb), 0.55);
+  line-height: 1.8;
+  display: none;
+  text-transform: uppercase;
+}
+
+.sdr-scanner-section-label {
+  font-family: var(--font-primary, 'Barlow', sans-serif);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: rgba(var(--ink-rgb), 0.35);
+  text-transform: uppercase;
+  transition: color 0.15s;
+}
+
+/* Frequency manager pane: list scrolls inside the pane; the
+   Add Frequency / inline add form stay pinned below. */
+.sdr-frequency-manager-freqs-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Inside the FAVOURITES accordion (#sdr-favourites-section) the wrapper
+   section already pads 20px, so the shared .sdr-freq-row-top /
+   .sdr-panel-empty pane-era 24/28px horizontal paddings (also used,
+   unmodified, by the Frequency Manager's own pane) would indent this
+   accordion's content past its title. Zero them here so text left-aligns with
+   the title, like the other accordion bodies. The Frequency Manager returned
+   to its own tab/pane (no longer an accordion), so its add/edit-form padding
+   no longer needs a similar override. */
+#sdr-favourites-section .sdr-freq-row-top {
+  padding: 11px 0;
+}
+#sdr-favourites-section .sdr-panel-empty {
+  padding: 28px 0;
+}
+
+/* Header and filter chips stay pinned at the top — only #sdr-freq-list scrolls. */
+.sdr-frequency-manager-freqs-body > .sdr-frequency-manager-groups-filter,
+.sdr-frequency-manager-freqs-body > .sdr-panel-empty {
+  flex: 0 0 auto;
+}
+
+/* Add Frequency button and inline add form stay pinned at the bottom
+   of the pane and never overflow past it. The add form scrolls
+   internally if its content exceeds available space. */
+.sdr-frequency-manager-freqs-body > .sdr-frequency-manager-add-freq-row {
+  flex: 0 0 auto;
+  /* Tighter than the shared 18px below the button: here the GROUPS accordion
+     follows immediately, and its own top padding covers the separation.
+     Scoped to this body so the Search Ranges tab keeps the shared spacing. */
+  padding-bottom: 8px;
+}
+.sdr-frequency-manager-freqs-body > .sdr-editfreq-body.sdr-addfreq-body {
+  flex: 0 1 auto;
+  overflow-y: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--accent-rgb), 0.18) transparent;
+}
+.sdr-frequency-manager-freqs-body > .sdr-editfreq-body.sdr-addfreq-body::-webkit-scrollbar {
+  width: 6px;
+}
+.sdr-frequency-manager-freqs-body > .sdr-editfreq-body.sdr-addfreq-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sdr-frequency-manager-freqs-body > .sdr-editfreq-body.sdr-addfreq-body::-webkit-scrollbar-thumb {
+  background: rgba(var(--ink-rgb), 0.1);
+  border-radius: 3px;
+}
+.sdr-frequency-manager-freqs-body
+  > .sdr-editfreq-body.sdr-addfreq-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--accent-rgb), 0.28);
+}
+
+#sdr-freq-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+
+#sdr-freq-list::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/* .sdr-favourites-row-item (FAVOURITES rows) always carries this class
+   alongside its own — same chrome, but a distinct selector for anything that
+   must target one list and not the other (e.g. test queries — both a
+   manager row and a favourites row can be in the DOM simultaneously, since
+   BaseAccordionSection renders its body with v-show, not v-if). No separate
+   ruleset needed here: the shared class already gives it the shared look. */
+.sdr-freq-row-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.sdr-freq-row-top {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 24px;
+  transition: background 0.12s;
+}
+
+.sdr-freq-row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.sdr-freq-row-del {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: rgba(var(--ink-rgb), 0.35);
+  font-family: var(--font-primary);
+  font-size: 12px;
+  font-weight: 400;
+  transition: color 0.2s;
+  /* Box/alignment come from the shared row-action rule below. */
+}
+
+.sdr-freq-row-del:hover {
+  color: rgba(var(--ink-rgb), 0.85);
+}
+
+/* Inline remove confirm — same colour language as the recordings list's
+   armed delete (SdrRecordingsSection): ✓ reads as a "go" lime, ✕ stays
+   neutral until hovered, then red. */
+.sdr-freq-row-del--confirm {
+  color: var(--accent-text);
+}
+.sdr-freq-row-del--confirm:hover:not(:disabled) {
+  color: var(--accent-text);
+}
+.sdr-freq-row-del--cancel {
+  color: rgba(var(--ink-rgb), 0.45);
+}
+.sdr-freq-row-del--cancel:hover {
+  color: rgba(var(--sev-error-rgb), 0.85);
+}
+
+.sdr-freq-row-main {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.sdr-freq-row-label {
+  font-family: var(--font-primary, 'Barlow', sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--ink-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sdr-freq-row-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-primary, 'Barlow', sans-serif);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: rgba(var(--ink-rgb), 0.4);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sdr-freq-row-hz {
+  flex-shrink: 0;
+}
+
+.sdr-freq-row-sep {
+  flex-shrink: 0;
+}
+
+.sdr-freq-row-mode {
+  flex-shrink: 0;
+}
+
+/* The live group-pill family lives with its sole renderer, SdrGroupsTab.vue
+   (B10 CSS co-location). The .sdr-group-pill-edit/-del base chrome and the
+   -edit hover stay below, grouped with their .sdr-freq-row-edit siblings. */
+
+.sdr-freq-row-edit,
+.sdr-group-pill-edit,
+.sdr-group-pill-del {
+  background: none;
+  border: none;
+  padding: 0 5px;
+  height: 100%;
+  /* WCAG 2.5.8 (AA): widen the hit area to ≥24px (height is already the 28px
+     pill height); glyph size unchanged. */
+  min-width: 24px;
+  cursor: pointer;
+  font-size: 11px;
+  color: rgba(var(--ink-rgb), 0.2);
+  transition: color 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+/* The action buttons group as one tight cluster rather than being spread by
+   the row's 12px body↔actions gap, which gives the frequency label noticeably
+   more width before it truncates. `gap: 0` with the zero side padding below
+   packs the buttons to their bare 24px target boxes — the tightest spacing
+   that still keeps every glyph a WCAG 2.5.8 (AA) compliant 24×24 target.
+   Do NOT reclaim more width by shrinking the boxes. */
+.sdr-freq-row-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0;
+  flex-shrink: 0;
+  /* Optically right-align the last glyph with the section accordion's chevron
+     above it. The button BOXES already end level with that chevron, but every
+     glyph is centred in its 24px target box, so the last one reads ~7px short
+     of the chevron — (24 - 10px glyph) / 2. Bleeding the cluster 7px right
+     lands the glyph on the chevron while keeping all four 24px targets intact
+     (never shrink the boxes to close this gap — see the note below).
+     FAVOURITES needs its scroll container widened to match, or this overflows
+     the clip edge; that pairing lives with the container rule. */
+  margin-right: -7px;
+}
+
+/* Row-action cluster (star / play / edit / delete) — ONE shared box for all
+   four so their glyphs line up with each other.
+   Each button previously carried its own ad-hoc `margin-top` (2/4/3/2px) and
+   its own box (-del had no 24px minimum at all), which is why the glyphs read
+   as ragged: differing box heights top-aligned by differing offsets. Centring
+   each glyph in an identical 24×24 box makes their optical centres agree
+   regardless of the glyph's own size (10px play SVG → 13px star SVG). Adjust
+   the shared `margin-top` here to move the whole cluster; never reintroduce
+   per-button offsets. Also satisfies WCAG 2.5.8 (AA) for all four at once. */
+.sdr-freq-row-fav,
+.sdr-freq-row-play,
+.sdr-freq-row-edit,
+.sdr-freq-row-del {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Positioning context for BaseIconAction's absolutely-positioned tooltip
+     ::before — that component deliberately leaves `position` to the caller
+     (see its doc), and without this the tooltip anchors to a distant ancestor
+     instead of the button. */
+  position: relative;
+  min-width: 24px;
+  min-height: 24px;
+  /* No side padding: the 24px minimum already provides the touch target, and
+     padding here only pushes the glyphs apart (see .sdr-freq-row-actions). */
+  padding: 0;
+  line-height: 1;
+  margin-top: 0;
+  flex-shrink: 0;
+}
+
+.sdr-freq-row-edit {
+  font-size: 12px;
+}
+
+.sdr-freq-row-edit:hover:not(:disabled),
+.sdr-group-pill-edit:hover {
+  color: var(--accent-text);
+}
+
+/* Read-only follower: the per-row edit/delete controls are inert while another
+   Sentinel owns the shared tuner. */
+.sdr-freq-row-edit:disabled,
+.sdr-freq-row-del:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.sdr-freq-row-del:disabled:hover {
+  color: rgba(var(--ink-rgb), 0.2);
+}
+
+/* .sdr-favourites-row-play (the FAVOURITES row's play button) always carries
+   this class alongside its own — see the .sdr-favourites-row-item comment
+   above for why the extra class exists. */
+.sdr-freq-row-play {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: rgba(var(--ink-rgb), 0.35);
+  transition: color 0.15s;
+  /* Box/alignment come from the shared row-action rule above. */
+}
+
+.sdr-freq-row-play:hover:not(:disabled) {
+  color: var(--accent-text);
+}
+
+.sdr-freq-row-play:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Favourite star (SdrFavouriteStar) — muted grey outline that turns amber and
+   solid when favourited. Distinct from the military star (Air/Space filter
+   rails): fill state IS the toggle affordance here, not a fixed outline. */
+.sdr-freq-row-fav {
+  background: none;
+  border: none;
+  cursor: pointer;
+  /* WCAG 1.4.11 (AA, non-text contrast): 0.45 clears the 3:1 floor with margin
+     (0.35 only just cleared it at ~3.18:1). */
+  color: rgba(var(--ink-rgb), 0.45);
+  transition: color 0.15s;
+  /* Box/alignment come from the shared row-action rule above. */
+}
+
+.sdr-freq-row-fav:hover:not(:disabled) {
+  color: var(--accent-text);
+}
+
+/* Favourited: the panel's lime accent, matching the -play/-edit hover colour
+   and the Add Frequency button rather than introducing a second accent hue. */
+.sdr-freq-row-fav-active {
+  color: var(--accent-text);
+}
+
+.sdr-freq-row-fav-active:hover:not(:disabled) {
+  color: var(--accent-hover);
+}
+
+.sdr-freq-row-fav:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* FAVOURITES accordion body (SdrFavouritesSection). Reuses the Frequency
+   Manager's .sdr-frequency-manager-groups-filter / .sdr-freq-row-* /
+   .sdr-panel-empty chrome (see the #sdr-favourites-section overrides above)
+   rather than a parallel set of styles. */
+.sdr-favourites-body {
+  display: flex;
+  flex-direction: column;
+}
+
+/* A class, not an id: this component only renders once per SdrPanel mount, so
+   there is no live duplication risk today, but a class costs nothing and
+   avoids introducing one later. */
+.sdr-favourites-list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Read-only follower: dim the whole frequency-manager surface so it visibly
+   reads as "not in control" while another Sentinel owns the shared tuner. The
+   individual controls are also disabled (see :disabled rules above); this is the
+   ambient signal that the tab is inert. */
+.sdr-frequency-manager--readonly {
+  opacity: 0.6;
+}
+
+.sdr-scan-indicator {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(var(--ink-rgb), 0.15);
+  flex-shrink: 0;
+}
+
+.sdr-scan-indicator.sdr-scan-running {
+  background: var(--accent);
+  animation: sdr-scan-pulse 0.8s ease-in-out infinite;
+}
+
+.sdr-scan-indicator.sdr-scan-holding {
+  background: var(--sev-warn);
+}
+
+@keyframes sdr-scan-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.sdr-rec-btn {
+  color: rgba(var(--sev-error-rgb), 0.75);
+}
+
+.sdr-rec-btn:hover:not(:disabled) {
+  background: rgba(var(--sev-error-rgb), 0.15) !important;
+  color: var(--sev-error);
+}
+
+.sdr-rec-btn--active {
+  background: rgba(var(--sev-error-rgb), 0.14) !important;
+  color: var(--sev-error) !important;
+  animation: sdr-rec-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes sdr-rec-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Digital-decode pill (DIGITAL MODES row) — idle/hover/active styling comes
+   from .sdr-mode-pill so it reads exactly like a demod mode button, but it is
+   content-sized rather than flex-stretched so a lone pill matches the
+   AM/FM/WFM pill size instead of filling the whole row. */
+.sdr-digital-btn {
+  flex: 0 1 auto;
+  padding: 0 14px;
+}
+
+/* !important so the active tint survives the higher-specificity
+   .sdr-mode-pill:hover rule, mirroring .sdr-mode-pill.active:hover. */
+.sdr-digital-btn--active {
+  background: rgba(var(--accent-rgb), 0.12) !important;
+  color: var(--accent-text) !important;
+}
+
+/* The trunk family (.sdr-trunk-* and the #sdr-trunk-section-body context
+   rules) lives with its sole renderer, SdrTrunkSection.vue (B10 CSS
+   co-location). */
+
+/* The recordings family (.sdr-recording-*, .sdr-recordings-* and the
+   #sdr-recordings-* id rules) lives with its sole renderer,
+   SdrRecordingsSection.vue (B10 CSS co-location). The @keyframes
+   sdr-rec-pulse it animates with stays above, shared with the transport
+   REC button. */
+
+/* ── Mini radio toggle (#radio-mini-btn, footer) ── the legacy
+   #sdr-mini-player panel CSS that followed it was removed in the B10
+   dead-CSS pass (pre-Vue leftover; no renderer). */
+
+#radio-mini-btn {
+  height: 36px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-strong);
+  opacity: 0.6;
+  transition:
+    background 0.2s,
+    opacity 0.2s;
+  flex-shrink: 0;
+  margin: 4px 0;
+  position: relative;
+}
+
+#radio-mini-btn:hover {
+  background: rgba(var(--rail-ink-rgb), 0.08);
+  border-radius: 6px;
+  opacity: 1;
+}
+
+#radio-mini-btn.radio-mini-btn-active {
+  opacity: 1;
+  color: var(--accent-text);
+  background: rgba(var(--accent-rgb), 0.08);
+  border-radius: 6px;
+}
+
+#radio-mini-btn[data-tooltip]::before {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  background: var(--tooltip-bg);
+  color: var(--tooltip-ink);
+  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding: 0 14px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  z-index: 10001;
+}
+
+#radio-mini-btn[data-tooltip]:hover::before {
+  opacity: 1;
+}
+#radio-mini-btn.radio-mini-btn-active[data-tooltip]::before {
+  opacity: 0 !important;
+}
+
+/* ── SDR side rail (teleported, fixed to viewport — persists when panel hides) ── */
+
+#sdr-sidebar-rail {
+  position: fixed;
+  top: var(--nav-height);
+  bottom: var(--footer-height);
+  left: 0;
+  width: 44px;
+  background: var(--rail-bg);
+  z-index: 1003;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* ≤480px: the rail belongs to the drawer — shown only while it's open (mirrors
+   #map-sidebar-rail in air/space). When closed, the rail hides and the panel
+   slides off the left edge, leaving the footer bar clean over the waterfall. */
+@media (max-width: 480px) {
+  body[data-domain='sdr'] #sdr-sidebar-rail {
+    display: none;
+  }
+  body[data-domain='sdr'][data-sidebar-open] #sdr-sidebar-rail {
+    display: flex;
+  }
+}
+
+/* .sdr-rail-btn / .sdr-rail-btn-active button chrome (sizing, colour,
+   hover/active state) and its [data-tooltip]::before pill previously lived
+   here; both are now owned by the shared `BaseIconButton` atom (see
+   src/components/base/BaseIconButton.vue), which SdrPanel.vue's left rail
+   renders with a `--ba-icon-btn-tooltip-*` custom-property override
+   reproducing this rail's own tooltip look (translucent navy pill, white
+   text, 24px/3px-radius — distinct from the shared black-pill default used
+   by Air/Space/MapSidebar). `.sdr-rail-btn`/`.sdr-rail-btn-active` are kept
+   as inert passthrough classes only, for SdrPanel.spec.ts's existing
+   `.sdr-rail-btn[data-tab="…"]` queries — they carry no styling here
+   anymore. `#sdr-sidebar-rail`'s own container CSS above (position, sizing,
+   the ≤480px collapse) is unrelated to the buttons and is untouched. */
+
+.sdr-tab-panes {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.sdr-tab-panes::-webkit-scrollbar {
+  display: none;
+}
+
+.sdr-tab-pane {
+  display: none;
+  flex-direction: column;
+}
+
+.sdr-tab-pane.active {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* When the RADIO pane is active, the tuner controls (device → signal meter)
+   and the accordion headers stay pinned — only an expanded accordion's body
+   scrolls. Height-constrain the whole chain (both mounts) so the pane, not
+   the page, defines the available space. Overrides the #msb-pane-radio
+   `overflow-y: visible` and the base `overflow-y: auto`. */
+/* The RADIO tab keeps the dark palette in both themes (it carries the
+   `theme-dark` pin — see SdrPanel.vue) and therefore paints its own ground:
+   the panel container behind it DOES follow the theme, so an unpainted tab
+   would show a light canvas behind the spectrum and waterfall. The token
+   resolves against the pin, so this is the dark charcoal in either theme. */
+.sdr-tab-pane--radio {
+  background: rgba(var(--canvas-rgb), 0.92);
+}
+
+.sdr-tab-panes:has(> .sdr-tab-pane--radio.active) {
+  overflow-y: hidden !important;
+  min-height: 0;
+}
+#sdr-panel-panes:has(.sdr-tab-pane--radio.active) {
+  overflow-y: hidden;
+  min-height: 0;
+}
+#msb-pane-radio:has(.sdr-tab-pane--radio.active) {
+  overflow-y: hidden;
+  min-height: 0;
+}
+#msb-pane-radio:has(.sdr-tab-pane--radio.active) #sdr-panel-panes {
+  flex: 1;
+  overflow-y: hidden;
+  min-height: 0;
+}
+
+.sdr-tab-pane--radio.active {
+  overflow: hidden;
+}
+
+/* Everything in the radio pane keeps its natural height… */
+.sdr-tab-pane--radio > * {
+  flex-shrink: 0;
+}
+
+/* …except a section holding an expanded accordion: expanded sections split
+   the free space EQUALLY (flex-basis 0, not proportionally to content size —
+   a long frequency list must not crush the settings sliders to a sliver),
+   each capped at its natural height so short sections don't leave a blank
+   gap, and each body becomes the scroll container. Direct-child :has so the
+   nested SAVED RANGES accordion (inside the SEARCH body) scrolls with its
+   parent, not independently. */
+.sdr-tab-pane--radio > .sdr-radio-section:has(> .sdr-frequency-manager-accordion-toggle-expanded) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: max-content;
+}
+.sdr-tab-pane--radio > .sdr-radio-section > .sdr-frequency-manager-accordion-toggle {
+  flex-shrink: 0;
+}
+.sdr-tab-pane--radio > .sdr-radio-section > .sdr-frequency-manager-accordion-toggle-expanded + div {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  /* Move the clip edge 7px right without moving any content, so the FAVOURITES
+     rows' 7px-bled action cluster (.sdr-freq-row-actions) keeps its full 24px
+     targets instead of being cut off here. `overflow-x: visible` is not an
+     option: paired with `overflow-y: auto` it computes to `auto` and adds a
+     horizontal scrollbar. The padding cancels the margin, so row content still
+     lays out to the same right edge. */
+  margin-right: -7px;
+  padding-right: 7px;
+}
+.sdr-tab-pane--radio
+  > .sdr-radio-section
+  > .sdr-frequency-manager-accordion-toggle-expanded
+  + div::-webkit-scrollbar {
+  display: none;
+}
+
+/* Same height-constraint for the Recordings pane so the search box stays pinned
+   and only #sdr-recordings-list-wrap scrolls. */
+.sdr-tab-panes:has(> .sdr-tab-pane.active > .sdr-recordings-body) {
+  overflow-y: hidden !important;
+  min-height: 0;
+}
+#sdr-panel-panes:has(.sdr-tab-pane.active > .sdr-recordings-body) {
+  overflow-y: hidden;
+  min-height: 0;
+}
+#msb-pane-radio:has(.sdr-tab-pane.active > .sdr-recordings-body) {
+  overflow-y: hidden;
+  min-height: 0;
+}
+#msb-pane-radio:has(.sdr-tab-pane.active > .sdr-recordings-body) #sdr-panel-panes {
+  flex: 1;
+  overflow-y: hidden;
+  min-height: 0;
+}
+
+#msb-pane-radio .sdr-tab-panes {
+  overflow-y: visible;
+}
+
+/* ── Mobile: scroll the whole radio panel instead of pinning ──────────────────
+   The desktop RADIO layout above pins the tuner controls + accordion headers
+   and only scrolls an expanded accordion's body, splitting the free space
+   between expanded sections. That relies on the viewport being tall enough to
+   fit the pinned region plus every accordion header. On a short mobile drawer
+   the pinned region alone can exceed the height, so the lower accordions get
+   clipped off-screen with nothing to scroll — they appear not to open. Below
+   the mobile drawer breakpoint we undo the height-constraint chain so the
+   panel scrolls as one natural column and every accordion is reachable. */
+@media (max-width: 768px) {
+  #msb-pane-radio:has(.sdr-tab-pane--radio.active) {
+    overflow-y: auto;
+  }
+  #msb-pane-radio:has(.sdr-tab-pane--radio.active) #sdr-panel-panes,
+  #sdr-panel-panes:has(.sdr-tab-pane--radio.active) {
+    flex: 0 0 auto;
+    overflow-y: visible;
+  }
+  .sdr-tab-panes:has(> .sdr-tab-pane--radio.active) {
+    flex: 0 0 auto;
+    overflow-y: visible !important;
+  }
+  .sdr-tab-pane--radio.active {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+  /* Expanded sections take their natural height (no equal-split sliver) and the
+     whole column scrolls, rather than each body scrolling independently. */
+  .sdr-tab-pane--radio
+    > .sdr-radio-section:has(> .sdr-frequency-manager-accordion-toggle-expanded) {
+    flex: 0 0 auto;
+    max-height: none;
+  }
+  .sdr-tab-pane--radio
+    > .sdr-radio-section
+    > .sdr-frequency-manager-accordion-toggle-expanded
+    + div {
+    flex: 0 0 auto;
+    overflow-y: visible;
+  }
+}
+
+/* ── Search Ranges sub-section (Frequency Manager tab) ────────────────────── */
+
+/* Sub-section sits below the Frequencies body inside the Frequency Manager
+   tab pane. The parent pane is `display: flex; flex-direction: column` with
+   the Frequencies body claiming `flex: 1`, so this section needs its own
+   share of the height and its own scroll container — otherwise its inline
+   edit form gets recordingped at the bottom of the panel. */
+.sdr-search-ranges-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.sdr-search-ranges-body > .sdr-panel-empty,
+.sdr-search-ranges-body > .sdr-frequency-manager-add-freq-row {
+  flex: 0 0 auto;
+}
+
+/* Shared search row — matches the AirFilter style. */
+
+/* Align the SEARCH RANGES header title with the list item title and the
+   chevron with the row's delete X. The header bleeds to the panel edge
+   (margin: 0 -20px), while rows sit inside the parent's 20px padding and add
+   their own 24px — net 44px from the panel edge on both sides. */
+
+/* Spacer matches the .sdr-freq-row-play footprint (10px svg + 4px left/right
+   padding) so the delete X on Search Range rows lines up with the X on
+   Frequency rows, which sit beside an extra play button. */
+.sdr-freq-row-play-spacer {
+  display: inline-block;
+  width: 18px;
+  flex-shrink: 0;
+}
+
+#sdr-search-range-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--accent-rgb), 0.18) transparent;
+}
+
+#sdr-search-range-list::-webkit-scrollbar {
+  width: 6px;
+}
+#sdr-search-range-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+#sdr-search-range-list::-webkit-scrollbar-thumb {
+  background: rgba(var(--ink-rgb), 0.1);
+  border-radius: 3px;
+}
+#sdr-search-range-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--accent-rgb), 0.28);
+}
+
+.sdr-search-range-row-body {
+  cursor: pointer;
+}
+
+/* The range add-panel (when adding, not editing) needs its own scroll, same as
+   the frequency add-panel does. */
+.sdr-search-ranges-body > .sdr-editfreq-body.sdr-addfreq-body {
+  flex: 0 1 auto;
+  overflow-y: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--accent-rgb), 0.18) transparent;
+}
+
+/* The range editor has more fields than the frequency editor, so the shared
+   600px max-height recordings it. Allow it to grow. */
+.sdr-search-ranges-body .sdr-editfreq-body.expanded {
+  max-height: none;
+}
+
+.sdr-editfreq-body .sdr-range-row {
+  flex-direction: row;
+  gap: 10px;
+}
+
+.sdr-editfreq-body .sdr-range-row .sdr-range-col {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.sdr-editfreq-body .sdr-range-row .sdr-range-col .sdr-panel-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Hide the native number-input spinner arrows in the Search Range editor. */
+.sdr-search-ranges-body input[type='number']::-webkit-outer-spin-button,
+.sdr-search-ranges-body input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.sdr-search-ranges-body input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Why the selected radio cannot be connected to — an unplugged dongle, a
+   disabled device, one replugged into another socket. Sits under the selector
+   so it reads as a property of that choice rather than a global failure.
+   Before this it was only visible as repeated 503s in the browser console. */
+.sdr-radio-unavailable {
+  margin: 6px 0 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1.5;
+  color: var(--danger-ink-muted);
+}
