@@ -22,7 +22,7 @@
 
 <script setup lang="ts">
 /**
- * `SdrSentryDeviceRow` — one row for a Sentry-known device that has not yet
+ * `SdrHostDeviceRow` — one row for a Sentry-known device that has not yet
  * been mirrored into Sentinel's own radio list (ADR-0009). Shows the device's
  * live presence/state and an ADD action that creates the mirroring Sentinel
  * radio; disabled until Sentry has allocated the device an output port (a
@@ -31,15 +31,15 @@
  */
 import { computed } from 'vue'
 import BaseButton from '@sentinel/ui/base/BaseButton.vue'
-import SdrSourceStatusDot from './SdrSourceStatusDot.vue'
-import type { SentryDeviceStatus } from '../services/sentryApi'
+import SdrSourceStatusDot from '@sentinel/ui/sdr/SdrSourceStatusDot.vue'
+import type { SdrManagerDeviceStatus } from '@sentinel/shell-api/types/sdrManager'
 
 const ADD_BUTTON_STYLE =
   '--ba-ghost-height: auto; --ba-ghost-padding: 8px 18px; --ba-ghost-font-size: var(--settings-text-caption); ' +
   '--ba-ghost-color: rgba(16, 19, 29, 0.6); --ba-ghost-hover-color: rgba(16, 19, 29, 0.9)'
 
 const props = defineProps<{
-  device: SentryDeviceStatus
+  device: SdrManagerDeviceStatus
   /** True while this row's ADD request is in flight. */
   adding: boolean
 }>()
