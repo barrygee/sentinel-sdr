@@ -34,7 +34,6 @@
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: thin;
-  scrollbar-color: rgba(var(--accent-rgb), 0.18) transparent;
 }
 
 #sdr-search-range-list::-webkit-scrollbar {
@@ -46,12 +45,8 @@
 }
 
 #sdr-search-range-list::-webkit-scrollbar-thumb {
-  background: rgba(var(--ink-rgb), 0.1);
+  background: var(--scrollbar-thumb);
   border-radius: 3px;
-}
-
-#sdr-search-range-list::-webkit-scrollbar-thumb:hover {
-  background: rgba(var(--accent-rgb), 0.28);
 }
 
 .sdr-search-range-row-body {
@@ -65,7 +60,6 @@
   overflow-y: auto;
   min-height: 0;
   scrollbar-width: thin;
-  scrollbar-color: rgba(var(--accent-rgb), 0.18) transparent;
 }
 
 /* The range editor has more fields than the frequency editor, so the shared

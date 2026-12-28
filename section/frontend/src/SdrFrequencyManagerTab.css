@@ -37,7 +37,6 @@
   overflow-y: auto;
   min-height: 0;
   scrollbar-width: thin;
-  scrollbar-color: rgba(var(--accent-rgb), 0.18) transparent;
 }
 
 .sdr-frequency-manager-freqs-body > .sdr-editfreq-body.sdr-addfreq-body::-webkit-scrollbar {
@@ -49,13 +48,8 @@
 }
 
 .sdr-frequency-manager-freqs-body > .sdr-editfreq-body.sdr-addfreq-body::-webkit-scrollbar-thumb {
-  background: rgba(var(--ink-rgb), 0.1);
+  background: var(--scrollbar-thumb);
   border-radius: 3px;
-}
-
-.sdr-frequency-manager-freqs-body
-  > .sdr-editfreq-body.sdr-addfreq-body::-webkit-scrollbar-thumb:hover {
-  background: rgba(var(--accent-rgb), 0.28);
 }
 
 #sdr-freq-list {
