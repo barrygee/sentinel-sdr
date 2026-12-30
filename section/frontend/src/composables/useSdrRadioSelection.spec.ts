@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ref } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
+import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { useSdrRadioSelection, type UseSdrRadioSelectionOptions } from './useSdrRadioSelection'
 import { useSdrStore, type SdrRadio } from '../stores/sdr'
 
@@ -198,7 +199,7 @@ describe('useSdrRadioSelection — loadRadios', () => {
 describe('useSdrRadioSelection — radios reserved by a domain', () => {
   it('refuses to select a reserved radio', () => {
     const harness = createHarness()
-    useSdrStore().setAprsRadioId(1)
+    useSettingsStore().setSetting('sdr', 'aprs_radio_id', 1)
 
     harness.selection.selectRadio(makeRadio({ id: 1 }))
 
@@ -231,7 +232,7 @@ describe('useSdrRadioSelection — radios reserved by a domain', () => {
   it('does not auto-select the remembered radio once it is reserved', () => {
     sessionStorage.setItem('sdrLastRadioId', '1')
     const harness = createHarness()
-    useSdrStore().setAprsRadioId(1)
+    useSettingsStore().setSetting('sdr', 'aprs_radio_id', 1)
 
     harness.selection.populateRadios([makeRadio({ id: 1 })])
 
@@ -241,7 +242,7 @@ describe('useSdrRadioSelection — radios reserved by a domain', () => {
 
   it('does not treat a reserved radio as the "sole enabled" one', () => {
     const harness = createHarness()
-    useSdrStore().setAprsRadioId(1)
+    useSettingsStore().setSetting('sdr', 'aprs_radio_id', 1)
 
     harness.selection.populateRadios([makeRadio({ id: 1 })])
 
@@ -251,7 +252,7 @@ describe('useSdrRadioSelection — radios reserved by a domain', () => {
 
   it('auto-selects the one free radio when its neighbour is reserved', () => {
     const harness = createHarness()
-    useSdrStore().setAprsRadioId(2)
+    useSettingsStore().setSetting('sdr', 'aprs_radio_id', 2)
 
     harness.selection.populateRadios([makeRadio({ id: 1 }), makeRadio({ id: 2, name: 'Attic' })])
 

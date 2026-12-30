@@ -5,11 +5,11 @@ import { defaultBwHz } from '../sdrPanelUtils'
 import type {
   RadioRestoreRequest,
   RadioTuneRequest,
-} from '@sentinel/shell-api/shell/radioCapability'
+} from '@sentinel/shell-api/shell/listeningCapability'
 
 /**
  * Satellite auto-tune reconciliation (extracted from SdrPanel.vue's engine
- * spine — behaviour byte-identical): handles the `radio` capability's
+ * spine — behaviour byte-identical): handles the `listening` capability's
  * `tune` (a pass at AOS, or a filter's TUNE button) and `restore` (a pass at
  * LOS). Owns the pending-tune queue (applied once the control socket opens),
  * the pre-AOS snapshot + LOS restore, lock-in priority between overlapping

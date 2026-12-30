@@ -125,6 +125,7 @@ import BaseSelectMenu from '@sentinel/ui/base/BaseSelectMenu.vue'
 import PadlockIcon from '@sentinel/ui/icons/PadlockIcon.vue'
 import { useSdrStore } from './stores/sdr'
 import type { SdrRadio } from './stores/sdr'
+import { useRadioReservation } from './composables/useRadioReservation'
 import { useSdrHostLabels } from '@sentinel/shell-api/shell/useSdrHostLabels'
 
 const props = defineProps<{
@@ -144,6 +145,7 @@ const emit = defineEmits<{
 }>()
 
 const sdrStore = useSdrStore()
+const { radioReservation } = useRadioReservation()
 const readOnly = computed(() => sdrStore.readOnly)
 
 // A dropdown row is shown read-only (red + padlock) when this instance is a
@@ -154,7 +156,7 @@ function isRadioReadOnly(radio: SdrRadio): boolean {
 }
 
 /**
- * Which domain has reserved a radio ('APRS' / 'ADS-B'), or null when it is free.
+ * Which domain has reserved a radio ('APRS' / 'AIS' / 'ADS-B'), or null when it is free.
  *
  * A reserved radio is doing a job for another domain — holding a decode bridge,
  * or tuned to 1090 MHz for AIR — so it is listed but not selectable here, with
@@ -162,7 +164,7 @@ function isRadioReadOnly(radio: SdrRadio): boolean {
  * domain; the way to get it back is to deselect it in Settings.
  */
 function reservationFor(radio: SdrRadio): string | null {
-  return sdrStore.radioReservation(radio.id)
+  return radioReservation(radio.id)
 }
 
 const { loadHostLabels, hostLabel, withHostLabel } = useSdrHostLabels()

@@ -8,7 +8,7 @@ import type { SdrRadio } from '../stores/sdr'
 import type {
   RadioRestoreRequest,
   RadioTuneRequest,
-} from '@sentinel/shell-api/shell/radioCapability'
+} from '@sentinel/shell-api/shell/listeningCapability'
 
 function makeRadio(overrides: Partial<SdrRadio> = {}): SdrRadio {
   return {

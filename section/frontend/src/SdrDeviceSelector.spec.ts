@@ -3,6 +3,7 @@ import { mount, enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { axe } from 'jest-axe'
+import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import SdrDeviceSelector from './SdrDeviceSelector.vue'
 import { useSdrStore } from './stores/sdr'
 import type { SdrRadio } from './stores/sdr'
@@ -326,8 +327,7 @@ describe('SdrDeviceSelector — accessibility', () => {
 // so it is listed for context but cannot be picked.
 describe('SdrDeviceSelector — radios reserved by a domain', () => {
   function mountWithReservedAprsRadio() {
-    const store = useSdrStore()
-    store.setAprsRadioId(2)
+    useSettingsStore().setSetting('sdr', 'aprs_radio_id', 2)
     return mountSelector({
       radios: [makeRadio(), makeRadio({ id: 2, name: 'Attic', host: '10.0.0.6' })],
     })

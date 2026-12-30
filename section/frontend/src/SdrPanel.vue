@@ -206,6 +206,9 @@
 <script setup lang="ts">
 import './SdrPanel.css'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { RADIOS_CHANGED_EVENT } from '@sentinel/shell-api/services/radiosApi'
+import { useReceivers } from '@sentinel/shell-api/shell/useReceivers'
+import { useRadioReservation } from './composables/useRadioReservation'
 import { useSdrAudio } from './composables/useSdrAudio'
 import { SDR_PANEL_TABS, useSdrActiveTab } from './composables/useSdrActiveTab'
 import { SIGNAL_METER_SEGMENTS, useSdrSignalMeter } from './composables/useSdrSignalMeter'
@@ -233,7 +236,7 @@ import SdrFrequencyManagerTab from './SdrFrequencyManagerTab.vue'
 import SdrFavouritesSection from './SdrFavouritesSection.vue'
 import SdrDeviceSelector from './SdrDeviceSelector.vue'
 import SdrSettingsAccordion from './SdrSettingsAccordion.vue'
-import { attachRadioEngine } from './radioCapability'
+import { attachRadioEngine } from './listeningCapability'
 import type { SdrLiveTuneSeed } from './SdrFrequencyManagerTab.vue'
 import BaseAccordionSection from '@sentinel/ui/base/BaseAccordionSection.vue'
 import { useSdrStore } from './stores/sdr'
@@ -310,17 +313,6 @@ useDocumentEvent('sentinel:config-uploaded', () => {
   void _sdrStore().hydrateAutoCenterFromDb()
   void _sdrStore().hydrateResumeDelaySecFromDb()
   void _sdrStore().hydrateMuteAudioWhileDecodingFromDb()
-  void _sdrStore().hydrateAdsbSourceFromDb()
-})
-
-// Settings › AIR can move the ADS-B receiver to a different dongle, but this
-// panel only read the source on mount and stays mounted for the whole session.
-// It kept locking the old dongle and let the new one be selected and retuned to
-// whatever the panel was on — pulling AIR's receiver off 1090 MHz. Re-read it
-// whenever Settings closes (a staged change is applied by then); the reservation
-// watcher below then drops the selection if this panel was on the new source.
-useDocumentEvent('settings-panel-closed', () => {
-  void _sdrStore().hydrateAdsbSourceFromDb()
 })
 
 const recordingsSectionRef = ref<InstanceType<typeof SdrRecordingsSection> | null>(null)
@@ -748,32 +740,30 @@ const { digitalEnabled, setDigital, toggleDigital } = useSdrDigitalDecode({
 
 // ── APRS decode (Direwolf sidecar) ────────────────────────────────────────────
 // APRS runs in the BACKGROUND on the selected radio (independent of the analog
-// view and of digital voice — they can run concurrently on separate dongles), so
-// it is driven by the store's HTTP start/stop endpoints rather than the spectrum
-// WS. It is Comms's receiver: its packets show in Comms, not in this panel's dock.
+// view and of digital voice — they can run concurrently on separate dongles). It
+// is Comms's receiver: its packets show in Comms, not in this panel's dock. The
+// radio hub runs it, so which radio it is on comes from `receivers`.
+const { receivers } = useReceivers()
+const aprsRadioId = computed(() => receivers.value?.decoders.activeRadioId('aprs') ?? null)
+
 // Whether APRS is decoding on the radio currently being VIEWED. Normally false
 // — an APRS receiver is reserved and cannot be selected here — but it still
 // gates the voice-decode pill, because the two share one channel on a radio.
 const aprsEnabled = computed(
-  () => _sdrStore().aprsRadioId != null && _sdrStore().aprsRadioId === selectedRadioId.value,
+  () => aprsRadioId.value !== null && aprsRadioId.value === selectedRadioId.value,
 )
 
 // APRS traffic is data, not speech, so the radio decoding it is muted while it
-// does — but ONLY that radio (store.aprsRadioId, set when the backend accepts
-// the start). Any other radio the user has tuned to a voice frequency keeps its
+// does — but ONLY that radio (set when the radio hub accepts the
+// start). Any other radio the user has tuned to a voice frequency keeps its
 // audio. Honours the "Mute Audio While Decoding" setting, and re-runs when the
 // setting, the decoding radio or the viewed radio changes so it applies live.
 // `immediate` so a reload with APRS already running mutes without a toggle.
 watch(
-  [
-    () => _sdrStore().aprsRadioId,
-    () => _sdrStore().muteAudioWhileDecoding,
-    selectedRadioId,
-    playing,
-  ],
+  [aprsRadioId, () => _sdrStore().muteAudioWhileDecoding, selectedRadioId, playing],
   () => {
-    const decodingRadioId = _sdrStore().aprsRadioId
-    const shouldMute = decodingRadioId != null && _sdrStore().muteAudioWhileDecoding
+    const decodingRadioId = aprsRadioId.value
+    const shouldMute = decodingRadioId !== null && _sdrStore().muteAudioWhileDecoding
     sdrAudio.setLiveMuted(shouldMute, 'aprs', decodingRadioId ?? 'all')
   },
   { immediate: true },
@@ -799,14 +789,15 @@ const { radiosLoading, deviceDropdownLabel, selectRadio, clearRadioSelection, lo
     closeControlSocket,
   })
 
+const { radioReservation } = useRadioReservation()
+
 // Drop a selection that turns out to be reserved for a domain receiver. The
-// ADS-B reservation arrives from an async read that can land after the radio
-// list has already auto-selected, and the operator can name the radio they are
-// viewing as the APRS receiver from Settings — either way the panel must let go
+// saved settings can arrive after the radio list has already auto-selected, and
+// the operator can name the radio they are viewing as a section's receiver from
+// Settings (moving Air's ADS-B to it, say) — either way the panel must let go
 // rather than keep a control socket on a dongle another domain now owns.
 watch(
-  () =>
-    selectedRadioId.value === null ? null : _sdrStore().radioReservation(selectedRadioId.value),
+  () => (selectedRadioId.value === null ? null : radioReservation(selectedRadioId.value)),
   (reservation) => {
     if (reservation !== null) clearRadioSelection()
   },
@@ -1537,13 +1528,8 @@ onMounted(() => {
   // — not the localStorage cache — is the truth about which radio is decoding
   // (and therefore which one must stay muted) after a reload. Same for the
   // decode-mute setting, which the Settings panel may never have been opened to.
-  void _sdrStore().hydrateAprsFromDb()
+  void receivers.value?.decoders.refresh('aprs')
   void _sdrStore().hydrateMuteAudioWhileDecodingFromDb()
-  // Which radio (if any) AIR holds as its ADS-B receiver. Together with the
-  // APRS radio above this is what locks a reserved dongle out of this panel,
-  // so it is read on every mount rather than trusted from a cache.
-  void _sdrStore().hydrateAdsbSourceFromDb()
-
   sdrAudio.onSquelchChange(onSquelchChangeCallback)
   sdrAudio.onPower(updateSignalBar)
 
@@ -1562,9 +1548,9 @@ onUnmounted(() => {
 // step/sample-rate pickers, settings accordion) with its own
 // teleported menu, settle window and dismiss listeners — the panel no longer
 // registers document-level click/scroll/resize handlers for menus.
-useDocumentEvent('sdr:radios-changed', onRadiosChanged)
+useDocumentEvent(RADIOS_CHANGED_EVENT, onRadiosChanged)
 
-// The `radio` capability's tune/restore (F6) reach the engine through here.
+// The `listening` capability's tune/restore reach the engine through here.
 // Attached once the first radio-list load has settled (success or not), so a
 // tune queued by the capability before then — e.g. a pass that fires during
 // boot — picks from the real radio list instead of failing on an empty one.

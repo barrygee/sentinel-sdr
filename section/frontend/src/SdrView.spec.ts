@@ -17,6 +17,7 @@ vi.mock('./SdrWaterfall.vue', () => ({
   }),
 }))
 
+import { provideFakeReceivers } from '@sentinel/shell-api/testing/fakeRadio'
 import SdrView from './SdrView.vue'
 import { useSdrStore } from './stores/sdr'
 
@@ -35,6 +36,11 @@ describe('SdrView', () => {
     expect(page.attributes('data-domain')).toBe('sdr')
   })
 
+  // The plots are drawn for a dark ground, so the page stays dark on the LIGHT map.
+  it('pins the dark palette', () => {
+    expect(mount(SdrView).get('#sdr-page').classes()).toContain('theme-dark')
+  })
+
   it('mounts the waterfall child', () => {
     const wrapper = mount(SdrView)
     expect(wrapper.find('.sdr-waterfall-stub').exists()).toBe(true)
@@ -50,11 +56,12 @@ describe('SdrView', () => {
   })
 
   it('keeps the decoder dock hidden while Comms decodes APRS in the background', async () => {
-    const store = useSdrStore()
+    const receivers = provideFakeReceivers()
     const wrapper = mount(SdrView)
-    store.setAprsRadioId(3)
+    receivers.state.activeDecoders.aprs = 3
     await wrapper.vm.$nextTick()
     expect(wrapper.find('.sdr-decode-dock').exists()).toBe(false)
+    receivers.withdraw()
   })
 
   it('has no axe violations', async () => {
