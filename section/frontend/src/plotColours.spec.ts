@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { plotColours } from './plotColours'
 
 const templateCss = readFileSync(
-  resolve(process.cwd(), '../../../../frontend/assets/template.css'),
+  resolve(process.cwd(), '../../sentinel/frontend/assets/template.css'),
   'utf8',
 )
 

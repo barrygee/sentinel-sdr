@@ -53,22 +53,33 @@ describe('components/sdr/section', () => {
   })
 })
 
-describe('components/sdr/section — radio capability', () => {
-  it('provides the radio capability at registration, before anything mounts', async () => {
+describe('components/sdr/section — listening capability', () => {
+  it('provides the listening capability at registration, before anything mounts', async () => {
     await registerOnce()
     const { getCapability } = await import('@sentinel/shell-api/shell/capabilities')
 
-    const radio = getCapability('radio')
-    expect(radio).toBeDefined()
-    expect(typeof radio!.tune).toBe('function')
-    expect(typeof radio!.frequencies.save).toBe('function')
+    const listening = getCapability('listening')
+    expect(listening).toBeDefined()
+    expect(typeof listening!.tune).toBe('function')
+    expect(typeof listening!.frequencies.save).toBe('function')
   })
 
-  it('leaves the radioSites capability to sdr-manager-remote', async () => {
+  it('leaves the SDR hosts and the receivers to the platform', async () => {
     await registerOnce()
     const { getCapability } = await import('@sentinel/shell-api/shell/capabilities')
 
     expect(getCapability('radioSites')).toBeUndefined()
+    expect(getCapability('receivers')).toBeUndefined()
+  })
+
+  it('adds its data files to Export All Configuration', async () => {
+    await registerOnce()
+    const { getConfigExports } = await import('@sentinel/shell-api/shell/configExports')
+
+    expect(getConfigExports().map((entry) => entry.filename)).toEqual([
+      'sdr_frequencies.json',
+      'sdr_bandplan.json',
+    ])
   })
 
   it('registers its tuned-frequency footer readout', async () => {

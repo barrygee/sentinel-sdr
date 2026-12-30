@@ -55,7 +55,7 @@ export function usePersistedFlag(options: PersistedFlagOptions): PersistedSettin
   }
 
   async function hydrateFromDb(): Promise<void> {
-    // A flag only the store sets (APRS, which hydrateAprsFromDb reconciles) has no key.
+    // A flag kept only in this browser (the DIGITAL button's) has no key.
     if (settingKey === undefined) return
     const data = await getNamespace('sdr')
     if (!data) return

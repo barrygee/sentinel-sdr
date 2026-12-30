@@ -1,5 +1,6 @@
 import { ref, type Ref } from 'vue'
 import type { useSdrStore, SdrRadio } from '../stores/sdr'
+import { useRadioReservation } from './useRadioReservation'
 
 /**
  * Radio selection + auto-select (extracted from SdrPanel.vue's engine spine —
@@ -52,6 +53,7 @@ export function useSdrRadioSelection(options: UseSdrRadioSelectionOptions) {
     openControlSocket,
     closeControlSocket,
   } = options
+  const { radioReservation } = useRadioReservation()
 
   // The combobox UI (listbox menu, keyboard nav, padlock rows) lives in
   // SdrDeviceSelector.vue; it emits `select` into selectRadio() below. The panel
@@ -81,7 +83,7 @@ export function useSdrRadioSelection(options: UseSdrRadioSelectionOptions) {
   function selectRadio(r: SdrRadio | null) {
     // Belt and braces with the dropdown's own guard: a reserved radio is locked
     // out of the panel until it is deselected in Settings.
-    if (r && _sdrStore().radioReservation(r.id) !== null) return
+    if (r && radioReservation(r.id) !== null) return
     if (_sdrStore().digitalEnabled) setDigital(false)
     if (!r) {
       clearRadioSelection()
@@ -119,9 +121,7 @@ export function useSdrRadioSelection(options: UseSdrRadioSelectionOptions) {
     // dongle another domain depends on.
     // Never auto-select a radio whose device is unplugged or whose host is down.
     const isSelectable = (radio: SdrRadio) =>
-      radio.enabled &&
-      radio.device_available !== false &&
-      _sdrStore().radioReservation(radio.id) === null
+      radio.enabled && radio.device_available !== false && radioReservation(radio.id) === null
     const savedRadio = savedId ? radios.find((r) => r.id === savedId && isSelectable(r)) : undefined
     // Pick a radio to make the panel usable without a manual dropdown selection:
     //   1. the remembered radio (if still present + enabled), else

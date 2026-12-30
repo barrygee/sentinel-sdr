@@ -7,15 +7,13 @@ import {
   SDR_SETTINGS_POSITIONS,
   SDR_SETTINGS_SECTION,
 } from '@sentinel/shell-api/shell/sdrSettingsSection'
-import SdrDevicesControl from './settings/SdrDevicesControl.vue'
 import SdrOptionsControl from './settings/SdrOptionsControl.vue'
 
 /**
- * SDR's Settings section (F3): radios, receiver options and the frequency / band-plan files.
- * The Radios card lists the Sentinel hosts too, through sdr-manager-remote's
- * `radioSites` capability, and this machine's SDRs inside its host, through
- * sdr-manager-local's `thisMachineSdrs`; sdr-manager-local adds its THIS
- * MACHINE group below.
+ * The SDR section's cards of Settings › SDR: the receiver options and the
+ * frequency / band-plan files. The page also holds the radio hub's Radios card
+ * and this machine's cards, which stay when this section is switched off, so
+ * each card here names SDR as its `domain` and hides with it.
  */
 export function registerSdrSettings(): void {
   registerSettingsSection({ ...SDR_SETTINGS_SECTION })
@@ -24,23 +22,7 @@ export function registerSdrSettings(): void {
     {
       section: 'sdr',
       sectionLabel: 'SDR',
-      id: 'sdr-devices',
-      label: 'Radios',
-      // No title or description: the DEVICES heading above says what it is,
-      // and each SDR host's own row says where its SDRs come from. The words
-      // stay as search terms so the card is still findable.
-      desc: '',
-      hideLabel: true,
-      searchTerms:
-        'radios sdr devices manual radios rtl_tcp address add sdr mirror sdr hosts remote sdr hosts register raspberry pi sentry sdr manager this machine computer shares',
-      // `stage`: a host's edits, staged by its title row, saved by APPLY CHANGES.
-      control: { component: SdrDevicesControl, emits: ['stage'], layout: 'half' },
-      groupLabel: 'DEVICES',
-      position: SDR_SETTINGS_POSITIONS.devices,
-    },
-    {
-      section: 'sdr',
-      sectionLabel: 'SDR',
+      domain: 'sdr',
       id: 'sdr-options',
       label: 'SDR Options',
       desc: '',
@@ -59,6 +41,7 @@ export function registerSdrSettings(): void {
     {
       section: 'sdr',
       sectionLabel: 'SDR',
+      domain: 'sdr',
       id: 'sdr-frequencies-file',
       label: 'Frequencies & Groups (JSON)',
       desc: '',
@@ -80,6 +63,7 @@ export function registerSdrSettings(): void {
     {
       section: 'sdr',
       sectionLabel: 'SDR',
+      domain: 'sdr',
       id: 'sdr-bandplan-file',
       label: 'Band Plan (JSON)',
       desc: '',

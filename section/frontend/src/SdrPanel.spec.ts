@@ -67,22 +67,24 @@ vi.mock('./services/sdrSearchApi', () => ({
 }))
 
 import SdrPanel from './SdrPanel.vue'
-import { createSdrRadioCapability, resetRadioEngineForTests } from './radioCapability'
+import { createSdrListeningCapability, resetRadioEngineForTests } from './listeningCapability'
 import type {
   RadioRestoreRequest,
   RadioTuneRequest,
-} from '@sentinel/shell-api/shell/radioCapability'
+} from '@sentinel/shell-api/shell/listeningCapability'
+import { provideFakeReceivers } from '@sentinel/shell-api/testing/fakeRadio'
+import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 
-// Other sections tune the SDR through the sdr section's `radio` capability;
+// Other sections tune the SDR through the sdr section's `listening` capability;
 // the mounted panel attaches itself as its engine. Fields are typed loosely
 // so a spec can send an incomplete or ill-typed request, as untyped callers
 // could.
-const sdrRadio = createSdrRadioCapability()
+const sdrListening = createSdrListeningCapability()
 function radioTune(fields: Record<string, unknown>): void {
-  sdrRadio.tune(fields as unknown as RadioTuneRequest)
+  sdrListening.tune(fields as unknown as RadioTuneRequest)
 }
 function radioRestore(fields: Record<string, unknown>): void {
-  sdrRadio.restore(fields as RadioRestoreRequest)
+  sdrListening.restore(fields as RadioRestoreRequest)
 }
 
 enableAutoUnmount(afterEach)
@@ -678,6 +680,14 @@ describe('SdrPanel — RADIO tab: APRS decode', () => {
     return { wrapper, socket }
   }
 
+  let receivers: ReturnType<typeof provideFakeReceivers>
+  beforeEach(() => {
+    receivers = provideFakeReceivers()
+  })
+  afterEach(() => {
+    receivers.withdraw()
+  })
+
   // No APRS button lives in the panel any more: the APRS receiver is chosen in
   // Settings → COMMS, which reserves that radio and locks it out of here. What
   // remains panel-side is reacting to whatever radio the backend says is
@@ -685,30 +695,27 @@ describe('SdrPanel — RADIO tab: APRS decode', () => {
 
   it('mutes the audio of the radio decoding APRS', async () => {
     const { wrapper } = await mountPlaying() // radio 1 is the viewed radio
-    const store = useSdrStore()
     audioMock.setLiveMuted.mockClear()
-    store.setAprsRadioId(1)
+    receivers.state.activeDecoders.aprs = 1
     await wrapper.vm.$nextTick()
     expect(audioMock.setLiveMuted).toHaveBeenLastCalledWith(true, 'aprs', 1)
   })
 
   it('mutes only the decoding radio, leaving another radio audible', async () => {
     const { wrapper } = await mountPlaying()
-    const store = useSdrStore()
     audioMock.setLiveMuted.mockClear()
     // APRS decodes on radio 2 while the user listens to radio 1.
-    store.setAprsRadioId(2)
+    receivers.state.activeDecoders.aprs = 2
     await wrapper.vm.$nextTick()
     expect(audioMock.setLiveMuted).toHaveBeenLastCalledWith(true, 'aprs', 2)
   })
 
   it('unmutes when APRS decode stops', async () => {
     const { wrapper } = await mountPlaying()
-    const store = useSdrStore()
-    store.setAprsRadioId(1)
+    receivers.state.activeDecoders.aprs = 1
     await wrapper.vm.$nextTick()
     audioMock.setLiveMuted.mockClear()
-    store.setAprsRadioId(null)
+    receivers.state.activeDecoders.aprs = null
     await wrapper.vm.$nextTick()
     expect(audioMock.setLiveMuted).toHaveBeenLastCalledWith(false, 'aprs', 'all')
   })
@@ -718,7 +725,7 @@ describe('SdrPanel — RADIO tab: APRS decode', () => {
     const store = useSdrStore()
     store.setMuteAudioWhileDecoding(false)
     audioMock.setLiveMuted.mockClear()
-    store.setAprsRadioId(1)
+    receivers.state.activeDecoders.aprs = 1
     await wrapper.vm.$nextTick()
     expect(audioMock.setLiveMuted).toHaveBeenLastCalledWith(false, 'aprs', 1)
   })
@@ -726,7 +733,7 @@ describe('SdrPanel — RADIO tab: APRS decode', () => {
   it('applies the mute setting live while APRS decode is running', async () => {
     const { wrapper } = await mountPlaying()
     const store = useSdrStore()
-    store.setAprsRadioId(1)
+    receivers.state.activeDecoders.aprs = 1
     await wrapper.vm.$nextTick()
     audioMock.setLiveMuted.mockClear()
     store.setMuteAudioWhileDecoding(false)
@@ -736,23 +743,21 @@ describe('SdrPanel — RADIO tab: APRS decode', () => {
 
   it('reconciles the decoding radio and the mute setting with the DB on mount', async () => {
     const store = useSdrStore()
-    const aprsSpy = vi.spyOn(store, 'hydrateAprsFromDb').mockResolvedValue(undefined)
     const muteSpy = vi
       .spyOn(store, 'hydrateMuteAudioWhileDecodingFromDb')
       .mockResolvedValue(undefined)
     await mountReady()
-    expect(aprsSpy).toHaveBeenCalled()
+    expect(receivers.decoders.refresh).toHaveBeenCalledWith('aprs')
     expect(muteSpy).toHaveBeenCalled()
   })
 
   // Comms's APRS receiver feeds Comms over the bus; the panel used to open the
   // decode event socket for it too, filling the SDR dock with Comms's packets.
   it('never opens the decode event socket for a radio decoding APRS', async () => {
-    const store = useSdrStore()
-    store.setAprsRadioId(2) // as hydrated from the DB after a reload
+    receivers.state.activeDecoders.aprs = 2 // as hydrated from the DB after a reload
     decodeMock.start.mockClear()
     const { wrapper } = await mountPlaying() // viewing radio 1
-    store.setAprsRadioId(3) // and when decode moves to another dongle
+    receivers.state.activeDecoders.aprs = 3 // and when decode moves to another dongle
     await wrapper.vm.$nextTick()
     expect(decodeMock.start).not.toHaveBeenCalled()
   })
@@ -1591,10 +1596,7 @@ describe('SdrPanel — device dropdown menu', () => {
     // Reported live: AIR was moved to a second dongle while the panel was
     // already mounted. The panel still locked the old one, so the new ADS-B
     // dongle could be opened here and was retuned to airband — no aircraft.
-    let airSource: { sdr_manager_host_id: number; sdr_manager_device_id: string } | null
-
     async function mountOnSecondRadio(): Promise<VueWrapper> {
-      airSource = null
       fetchState.radios = [
         makeRadio({ sdr_manager_host_id: 1, sdr_manager_device_id: 'usb:1-1.1' }),
         makeRadio({
@@ -1604,14 +1606,6 @@ describe('SdrPanel — device dropdown menu', () => {
           sdr_manager_device_id: 'serial:ADSB',
         }),
       ]
-      fetchOverride = (url) =>
-        url === '/api/settings/air'
-          ? Promise.resolve({
-              ok: true,
-              status: 200,
-              json: () => Promise.resolve({ offgridSdrSource: airSource }),
-            })
-          : null
       const wrapper = await mountReady()
       await selectMenuRadio(wrapper, 2)
       lastSocket().open()
@@ -1620,41 +1614,27 @@ describe('SdrPanel — device dropdown menu', () => {
       return wrapper
     }
 
-    function moveAdsbSourceToSecondRadio(): void {
-      airSource = { sdr_manager_host_id: 1, sdr_manager_device_id: 'serial:ADSB' }
+    /** What APPLY CHANGES or a config upload leaves in the shared settings store. */
+    async function applyAdsbSource(deviceId: string): Promise<void> {
+      useSettingsStore().setSetting('air', 'offgridSdrSource', {
+        sdr_manager_host_id: 1,
+        sdr_manager_device_id: deviceId,
+      })
+      await flushPromises()
     }
 
-    it('locks the new receiver and lets go of it once Settings closes', async () => {
+    it('locks the new receiver and lets go of it once the change is applied', async () => {
       const wrapper = await mountOnSecondRadio()
-      moveAdsbSourceToSecondRadio()
+      await applyAdsbSource('serial:ADSB')
 
-      document.dispatchEvent(new CustomEvent('settings-panel-closed'))
-      await flushPromises()
-
-      expect(useSdrStore().radioReservation(2)).toBe('ADS-B')
       expect(deviceDropdown(wrapper).find('.base-select-menu-text').text()).not.toBe('rtl1')
-    })
-
-    it('re-reads the receiver after a config upload too', async () => {
-      await mountOnSecondRadio()
-      moveAdsbSourceToSecondRadio()
-
-      document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
-      await flushPromises()
-
-      expect(useSdrStore().radioReservation(2)).toBe('ADS-B')
     })
 
     it('keeps a radio that is still free', async () => {
       const wrapper = await mountOnSecondRadio()
       // AIR moved to the *first* dongle: the one this panel is on stays usable.
-      airSource = { sdr_manager_host_id: 1, sdr_manager_device_id: 'usb:1-1.1' }
+      await applyAdsbSource('usb:1-1.1')
 
-      document.dispatchEvent(new CustomEvent('settings-panel-closed'))
-      await flushPromises()
-
-      expect(useSdrStore().radioReservation(2)).toBeNull()
-      expect(useSdrStore().radioReservation(1)).toBe('ADS-B')
       expect(deviceDropdown(wrapper).find('.base-select-menu-text').text()).toBe('rtl1')
     })
   })

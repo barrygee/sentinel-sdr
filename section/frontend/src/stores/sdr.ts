@@ -1,5 +1,4 @@
 import { defineStore } from 'pinia'
-import { useSdrBackgroundDecoders } from './sdrSlices/useSdrBackgroundDecoders'
 import { useSdrDecodeFeed } from './sdrSlices/useSdrDecodeFeed'
 import { useSdrFrequencyLibrary } from './sdrSlices/useSdrFrequencyLibrary'
 import { useSdrPreferences } from './sdrSlices/useSdrPreferences'
@@ -18,16 +17,18 @@ export type {
 
 /**
  * The SDR section's one store. It is composed from focused slices under
- * `sdrSlices/` — tuning session, preferences, frequency library, background
- * decoders, decode feed and spectrum overlay — each a setup function returning
- * its own refs and actions; the store spreads them into one flat API, so
- * callers read `useSdrStore().<member>` whichever slice owns it.
+ * `sdrSlices/` — tuning session, preferences, frequency library, decode feed
+ * and spectrum overlay — each a setup function returning its own refs and
+ * actions; the store spreads them into one flat API, so callers read
+ * `useSdrStore().<member>` whichever slice owns it.
+ *
+ * Which radio decodes APRS or AIS is not here: the radio hub's web package
+ * keeps it, behind the `receivers` capability.
  */
 export const useSdrStore = defineStore('sdr', () => {
   const tuningSession = useSdrTuningSession()
   const preferences = useSdrPreferences(tuningSession)
   const frequencyLibrary = useSdrFrequencyLibrary()
-  const backgroundDecoders = useSdrBackgroundDecoders(tuningSession.radios)
   const decodeFeed = useSdrDecodeFeed()
   const spectrumOverlay = useSdrSpectrumOverlay()
 
@@ -35,7 +36,6 @@ export const useSdrStore = defineStore('sdr', () => {
     ...tuningSession,
     ...preferences,
     ...frequencyLibrary,
-    ...backgroundDecoders,
     ...decodeFeed,
     ...spectrumOverlay,
   }

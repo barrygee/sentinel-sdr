@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import { axe } from 'jest-axe'
+import { provideFakeReceivers } from '@sentinel/shell-api/testing/fakeRadio'
 import SdrDecodeDock from './SdrDecodeDock.vue'
 import { useSdrStore } from './stores/sdr'
 
@@ -200,11 +201,11 @@ describe('SdrDecodeDock', () => {
   })
 
   it('stays dulled while the radio is stopped, even with Comms decoding APRS in the background', () => {
-    const store = useSdrStore()
-    store.setAprsRadioId(3)
+    const receivers = provideFakeReceivers({ activeDecoders: { aprs: 3 } })
     const wrapper = mountDock()
     // The dock is digital voice only: Comms's APRS receiver is not its business.
     expect(wrapper.find('.sdr-decode-dock').classes()).toContain('not-playing')
+    receivers.withdraw()
   })
 
   it('removes the sidebar-state listener on unmount', () => {
@@ -226,8 +227,7 @@ describe('SdrDecodeDock', () => {
   })
 
   it('keeps the voice layout while Comms decodes APRS in the background', () => {
-    const store = useSdrStore()
-    store.setAprsRadioId(3)
+    const receivers = provideFakeReceivers({ activeDecoders: { aprs: 3 } })
     const wrapper = mountDock()
     // Both columns and the call table — never an APRS packet table: the packets
     // belong to Comms, whose map and list show them.
@@ -235,5 +235,6 @@ describe('SdrDecodeDock', () => {
     expect(wrapper.find('caption').text()).toBe('Decoded digital calls, newest last')
     expect(wrapper.text()).not.toContain('No packets to display.')
     expect(wrapper.find('.sdr-decode-dock').classes()).not.toContain('aprs-mode')
+    receivers.withdraw()
   })
 })

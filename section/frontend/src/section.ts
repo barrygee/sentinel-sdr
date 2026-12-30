@@ -1,9 +1,11 @@
 import { getActivePinia } from 'pinia'
 import { provideCapability } from '@sentinel/shell-api/shell/capabilities'
+import { registerConfigExport } from '@sentinel/shell-api/shell/configExports'
 import { registerFooterItem } from '@sentinel/shell-api/shell/footerRegistry'
 import { registerSection } from '@sentinel/shell-api/shell/sectionRegistry'
 import { assertHostPinia, type ShellContext } from '@sentinel/shell-api/shell/shellContext'
-import { createSdrRadioCapability } from './radioCapability'
+import { SDR_CONFIG_EXPORTS } from './configExports'
+import { createSdrListeningCapability } from './listeningCapability'
 import SdrFooterIndicator from './SdrFooterIndicator.vue'
 import { registerSdrSettings } from './settings'
 
@@ -15,7 +17,7 @@ import { registerSdrSettings } from './settings'
  * (AudioContext, worklet, IQ/decode sockets — `useSdrAudio.ts`/`useSdrDecode.ts`)
  * holds module-level singletons that must survive navigation to every other
  * section, which is why the pane is mounted once by `App.vue` rather than
- * per-route (docs/plans/section-containers.md §1.4, §3.5).
+ * per-route.
  *
  * The section's `./register` entry: the shell calls it once at boot, statically
  * in dev and tests and through Module Federation in the built app. The view
@@ -37,10 +39,13 @@ export default function register(shell: ShellContext): void {
     loadPersistentRadioPane: () => import('./engine'),
   })
 
-  // The `radio` capability other sections tune and file frequencies through
-  // (F6) — provided here, at registration, so it exists before the app mounts.
-  // `radioSites` (the SDR hosts) is sdr-manager-remote's, not this section's.
-  provideCapability('radio', createSdrRadioCapability())
+  // Its data files, which Export All Configuration writes beside the settings.
+  for (const configExport of SDR_CONFIG_EXPORTS) registerConfigExport(configExport)
+
+  // The `listening` capability other sections tune and file frequencies through,
+  // provided here, at registration, so it exists before the app mounts. The
+  // radios and their decoders (`receivers`) are the radio hub's.
+  provideCapability('listening', createSdrListeningCapability())
 
   // The footer's tuned-frequency readout, shown on every page.
   registerFooterItem({ id: 'sdr-frequency', order: 10, component: SdrFooterIndicator })

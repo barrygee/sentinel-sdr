@@ -1,18 +1,18 @@
 import { useSdrStore } from './stores/sdr'
-import { listRadios } from './services/sdrRadiosApi'
 import type { SdrMode } from './stores/sdr'
 import { MODES } from './sdrPanelUtils'
 import type {
-  RadioCapability,
+  ListeningCapability,
   RadioRestoreRequest,
   RadioTuneRequest,
-} from '@sentinel/shell-api/shell/radioCapability'
+} from '@sentinel/shell-api/shell/listeningCapability'
 
 /**
- * The sdr section's `radio` capability (docs/plans/section-containers.md §3.6,
- * F6). Provided at registration (`section.ts`), before the app mounts, so the
+ * The sdr section's `listening` capability: tuning, and the saved frequencies.
+ * Provided at registration (`section.ts`), before the app mounts, so the
  * store-backed parts — `connected`, the Frequency Manager — work from the
- * first render of any section.
+ * first render of any section. The radios themselves and the decoders on them
+ * are the radio hub's `receivers` capability, not this section's.
  *
  * Tuning needs the engine (the always-mounted `SdrPanel`), which attaches its
  * handlers with `attachRadioEngine`. A tune or restore that arrives before it
@@ -60,7 +60,7 @@ function isSdrMode(mode: string): mode is SdrMode {
 }
 
 /** Builds the capability. Store access is deferred to each call, since this runs before Pinia is installed. */
-export function createSdrRadioCapability(): RadioCapability {
+export function createSdrListeningCapability(): ListeningCapability {
   return {
     get connected() {
       return useSdrStore().connected
@@ -95,42 +95,6 @@ export function createSdrRadioCapability(): RadioCapability {
       ensureGroup(name) {
         return useSdrStore().ensureFrequencyGroup(name)
       },
-    },
-    // Comms's APRS and Sea's AIS decoders (F10). The SDR store stays the one
-    // record of which radio each holds — the SDR panel locks those radios out
-    // with it — so the sections reach it through here instead of importing it.
-    decoders: {
-      activeRadioId(kind) {
-        const store = useSdrStore()
-        return kind === 'aprs' ? store.aprsRadioId : store.aisRadioId
-      },
-      refresh(kind) {
-        const store = useSdrStore()
-        return kind === 'aprs' ? store.hydrateAprsFromDb() : store.hydrateAisFromDb()
-      },
-      start(kind, radioId) {
-        const store = useSdrStore()
-        return kind === 'ais' ? store.startAis(radioId) : store.startAprs(radioId)
-      },
-      stop(kind, radioId) {
-        const store = useSdrStore()
-        return kind === 'ais' ? store.stopAis(radioId) : store.stopAprs(radioId)
-      },
-    },
-    async listRadios() {
-      const records = await listRadios()
-      return records.map((record) => ({
-        id: record.id,
-        name: record.name,
-        enabled: record.enabled,
-        available: record.device_available !== false,
-        sdrManagerHostId: record.sdr_manager_host_id ?? null,
-        sdrManagerDeviceId: record.sdr_manager_device_id ?? null,
-        host: record.host,
-        port: record.port,
-        latitude: record.latitude ?? null,
-        longitude: record.longitude ?? null,
-      }))
     },
   }
 }
