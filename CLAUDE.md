@@ -3,8 +3,8 @@
 `sentinel-sdr` is the standalone Sentinel SDR app: the SDR section (spectrum, listening, saved frequencies, scanning,
 recordings and raw IQ capture) on the shared platform, `sentinel-platform`, mounted as a git submodule at `sentinel/` and pinned to a tag.
 
-**Status: complete as an app of its own**: the backend, the web app and the native install. The plan and the handoff for the split from
-Sentinel are in the platform repo: `docs/split/PLAN.md` and `docs/split/HANDOFF.md`, newest on its `main`, not in the pinned submodule.
+**Status: complete.** The split from Sentinel is finished. The plan and the handoff are in the platform repo: `docs/split/PLAN.md` and
+`docs/split/HANDOFF.md`, newest on its `main`, not in the pinned submodule. To move to a newer platform, follow its `docs/new-app.md`.
 
 ## Rules
 - `~/code/Sentinel` is the original app and is **read-only**.
