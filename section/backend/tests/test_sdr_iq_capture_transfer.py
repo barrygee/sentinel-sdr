@@ -715,3 +715,35 @@ class TestReconcile:
         await transfer.reconcile_iq_captures()
 
         assert hub_bus.subjects() == [LIST]
+
+
+TRUST = object()
+"""Stands in for the SSL context internal_verify() would build."""
+
+
+class _Opened(Exception):
+    """Raised as the client opens: the test only needs its arguments."""
+
+
+async def test_the_iq_capture_copy_trusts_the_deployment_ca(monkeypatch, tmp_path: Path):
+    """From the platform's test_internal_tls_clients.py: a call that forgets it works on one host and fails on two."""
+    opened: list[dict[str, Any]] = []
+
+    class RecordingClient:
+        def __init__(self, **options: Any) -> None:
+            opened.append(options)
+
+        async def __aenter__(self) -> None:
+            raise _Opened
+
+        async def __aexit__(self, *exc_info: object) -> bool:
+            return False
+
+    monkeypatch.setattr(transfer, "internal_verify", lambda: TRUST)
+    monkeypatch.setattr(transfer.httpx, "AsyncClient", RecordingClient)
+    present_credential(monkeypatch, tmp_path, "sdr")
+
+    with pytest.raises(_Opened):
+        await transfer.fetch_iq_capture("https://radio.lan:8443/internal/radio-hub/iq-captures/1", tmp_path / "1.u8")
+
+    assert opened[0]["verify"] is TRUST

@@ -3,7 +3,7 @@
 `sentinel-sdr` is the standalone Sentinel SDR app: the SDR section (spectrum, listening, saved frequencies, scanning,
 recordings and raw IQ capture) on the shared platform, `sentinel-platform`, mounted as a git submodule at `sentinel/` and pinned to a tag.
 
-**Status: only the backend is set up.** `section/frontend` is as it was in Sentinel. The web app, `spa-dist/`, install, CI,
+**Status: the backend runs; the web app doesn't yet.** `section/frontend` is as it was in Sentinel. The web app, `spa-dist/`, install, CI,
 README and guide are step 19 of the split. The plan and the handoff are in the platform repo: `docs/split/PLAN.md` and
 `docs/split/HANDOFF.md`, newest on its `main`, not in the pinned submodule.
 
@@ -29,7 +29,7 @@ README and guide are step 19 of the split. The plan and the handoff are in the p
 | `section/frontend/` | `@sentinel/section-sdr` (not built here yet) |
 | `sentinel-app.json` | The app's id, title, ports (8150 to 8159), components and decoders |
 | `pyproject.toml`, `uv.lock` | One venv for the whole app, at the platform's tested versions |
-| `conftest.py` | Loads the platform's test fixtures from the submodule |
+| `conftest.py`, `app_tests/` | Loads the platform's test fixtures from the submodule; the tests of the app's own files |
 | `install.sh` | A copy of the platform's `scripts/install/app-install.sh` |
 
 The voice decoder is only ever built by name: `install.sh` leaves it out of `all`.
