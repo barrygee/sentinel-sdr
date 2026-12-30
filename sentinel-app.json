@@ -1,0 +1,7 @@
+{
+    "id": "sdr",
+    "title": "Sentinel SDR",
+    "portBase": 8150,
+    "components": ["sdr", "radio", "sdr-manager-remote", "docs"],
+    "decoders": ["voice", "aprs", "ais"]
+}
