@@ -63,6 +63,13 @@ async function openAddForm(wrapper: VueWrapper) {
   return wrapper.find('.sdr-addfreq-body')
 }
 
+/** Presses a row's ✕, then the ✓ that takes its place. */
+async function removeRange(wrapper: VueWrapper, rowIndex = 0) {
+  await wrapper.findAll('button[aria-label="Remove range"]')[rowIndex]!.trigger('click')
+  await wrapper.get('button[aria-label="Confirm remove range"]').trigger('click')
+  await flushPromises()
+}
+
 function errText(wrapper: VueWrapper): string {
   return wrapper.find('.sdr-field-error').text()
 }
@@ -78,6 +85,13 @@ describe('SdrSearchRangesTab — rendering', () => {
     expect(rows).toHaveLength(2)
     expect(rows[0].find('.sdr-freq-row-label').text()).toBe('Air Band')
     expect(rows[0].find('.sdr-freq-row-hz').text()).toBe('118.000–137.000 MHz')
+  })
+
+  it('has the Add Range button above the rows', () => {
+    const wrapper = mountTab()
+    const list = wrapper.get('#sdr-search-range-list').element
+    const addButton = wrapper.get('.sdr-add-freq-btn').element
+    expect(addButton.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('shows the empty message when there are no ranges', () => {
@@ -283,8 +297,8 @@ describe('SdrSearchRangesTab — delete', () => {
       events.push('api-delete')
     })
     const wrapper = mountTab([makeRange({ id: 5 })])
-    await wrapper.find('.sdr-freq-row-del').trigger('click')
-    await flushPromises()
+    await removeRange(wrapper)
+    expect(document.activeElement).toBe(wrapper.get('.sdr-add-freq-btn').element)
     expect(wrapper.emitted('before-delete')).toEqual([[5]])
     expect(deleteMock).toHaveBeenCalledWith(5)
     expect(wrapper.emitted('changed')).toHaveLength(1)
@@ -292,20 +306,27 @@ describe('SdrSearchRangesTab — delete', () => {
     expect(events).toEqual(['api-delete'])
   })
 
+  it('deletes nothing until it is confirmed', async () => {
+    const wrapper = mountTab()
+    await wrapper.get('button[aria-label="Remove range"]').trigger('click')
+    await flushPromises()
+    expect(deleteMock).not.toHaveBeenCalled()
+    expect(wrapper.emitted('before-delete')).toBeUndefined()
+  })
+
   it('closes the inline editor when the range being edited is deleted', async () => {
     const wrapper = mountTab([makeRange({ id: 5 })])
     await wrapper.find('.sdr-freq-row-edit').trigger('click')
     expect(wrapper.find('.sdr-freq-editing').exists()).toBe(true)
-    await wrapper.find('.sdr-freq-row-del').trigger('click')
-    await flushPromises()
+    await removeRange(wrapper)
     expect(wrapper.find('.sdr-freq-editing').exists()).toBe(false)
   })
 
   it('keeps the editor open when a different range is deleted', async () => {
     const wrapper = mountTab([makeRange({ id: 5 }), makeRange({ id: 6, label: 'Marine' })])
     await wrapper.findAll('.sdr-freq-row-edit')[0].trigger('click')
-    await wrapper.findAll('.sdr-freq-row-del')[1].trigger('click')
-    await flushPromises()
+    await removeRange(wrapper, 1)
+    expect(deleteMock).toHaveBeenCalledWith(6)
     expect(wrapper.find('.sdr-freq-editing').exists()).toBe(true)
   })
 })

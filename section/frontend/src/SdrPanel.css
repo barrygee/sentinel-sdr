@@ -261,10 +261,6 @@
   padding: 18px 24px;
 }
 
-/* The GROUPS tab's add-row family (.sdr-frequency-manager-group-add-row and
-   .sdr-panel-add-row) lives with its sole renderer, SdrGroupsTab.vue (B10
-   CSS co-location). */
-
 .sdr-editfreq-body {
   flex-shrink: 0;
   display: flex;
@@ -387,7 +383,7 @@
 /* Chrome comes from BaseButton's ghost variant; these custom properties
    restyle its light default to the panel's dark flat look. Each pre-BaseButton
    rule of this family maps 1:1 onto a hook under its ORIGINAL selector so the
-   family's cascade (the save-btn / group-add-row context overrides above)
+   family's cascade (the save-btn context overrides above)
    resolves exactly as before. Layout (flex centring) stays here — the variant
    doesn't own it. */
 .sdr-panel-btn {
@@ -535,19 +531,12 @@
   flex-shrink: 0;
 }
 
-/* The live group-pill family lives with its sole renderer, SdrGroupsTab.vue
-   (B10 CSS co-location). The .sdr-group-pill-edit/-del base chrome and the
-   -edit hover stay below, grouped with their .sdr-freq-row-edit siblings. */
-
-.sdr-freq-row-edit,
-.sdr-group-pill-edit,
-.sdr-group-pill-del {
+.sdr-freq-row-edit {
   background: none;
   border: none;
   padding: 0 5px;
   height: 100%;
-  /* WCAG 2.5.8 (AA): widen the hit area to ≥24px (height is already the 28px
-     pill height); glyph size unchanged. */
+  /* WCAG 2.5.8 (AA): a hit area at least 24px wide, whatever the glyph's size. */
   min-width: 24px;
   cursor: pointer;
   font-size: 11px;
@@ -618,8 +607,7 @@
   font-size: 12px;
 }
 
-.sdr-freq-row-edit:hover:not(:disabled),
-.sdr-group-pill-edit:hover {
+.sdr-freq-row-edit:hover:not(:disabled) {
   color: var(--accent-text);
 }
 
