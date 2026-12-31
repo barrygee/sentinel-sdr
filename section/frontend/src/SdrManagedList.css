@@ -1,0 +1,43 @@
+/* The layout of the GROUPS and SEARCH RANGES tabs, as the FREQUENCY MANAGER's is
+   (SdrFrequencyManagerTab.css): the Add button or form stays pinned on top and
+   the rows scroll below it. The rows and forms reuse the .sdr-freq-row-* and
+   .sdr-editfreq-* chrome in SdrPanel.css, which this must load after. */
+
+.sdr-managed-list-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.sdr-managed-list-body > .sdr-frequency-manager-add-freq-row {
+  flex: 0 0 auto;
+  /* Tighter than the shared 18px: the first row brings its own top padding. */
+  padding-bottom: 8px;
+}
+
+/* The add form scrolls by itself when it is taller than the pane. */
+.sdr-managed-list-body > .sdr-editfreq-body.sdr-addfreq-body {
+  flex: 0 1 auto;
+  overflow-y: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+}
+
+.sdr-managed-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+
+.sdr-managed-list::-webkit-scrollbar {
+  display: none;
+}
+
+/* Rendered only while the list is empty, so it needs no hiding of its own. */
+.sdr-panel-empty.sdr-managed-list-empty {
+  display: block;
+  flex: 0 0 auto;
+}

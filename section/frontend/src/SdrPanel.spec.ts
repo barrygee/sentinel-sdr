@@ -898,6 +898,28 @@ function makeFreq(over: Record<string, unknown> = {}) {
 function makeGroup(over: Record<string, unknown> = {}) {
   return { id: 1, name: 'Airband', slug: 'airband', color: '#0af', sort_order: 0, ...over }
 }
+/** Opens the GROUPS tab's Add form and gives its name field. */
+async function openAddGroupForm(wrapper: VueWrapper) {
+  await wrapper
+    .findAll('.sdr-add-freq-btn')
+    .find((button) => button.text() === 'Add Group')!
+    .trigger('click')
+  return groupNameInput(wrapper)
+}
+/** Opens the first group's inline editor and gives its name field. */
+async function openGroupEditor(wrapper: VueWrapper) {
+  await wrapper.find('#sdr-group-list .sdr-freq-row-edit').trigger('click')
+  return groupNameInput(wrapper)
+}
+function groupNameInput(wrapper: VueWrapper) {
+  return wrapper.find('input[aria-label="Group name"]')
+}
+/** Presses the first row's ✕ in a list, then the ✓ that takes its place. */
+async function removeFirstRow(wrapper: VueWrapper, listSelector: string): Promise<void> {
+  await wrapper.find(`${listSelector} .sdr-freq-row-del`).trigger('click')
+  await wrapper.find(`${listSelector} .sdr-freq-row-del--confirm`).trigger('click')
+  await flushPromises()
+}
 function railButton(tab: string): HTMLElement {
   const matches = document.querySelectorAll<HTMLElement>(`.sdr-rail-btn[data-tab="${tab}"]`)
   return matches[matches.length - 1]
@@ -948,7 +970,7 @@ describe('SdrPanel — frequency manager tab', () => {
 
   it('renders one row per frequency with its label and MHz', async () => {
     const { wrapper } = await mountWithData()
-    const rows = wrapper.findAll('.sdr-freq-row-item')
+    const rows = wrapper.findAll('#sdr-freq-list .sdr-freq-row-item')
     expect(rows).toHaveLength(2)
     expect(rows[0].find('.sdr-freq-row-label').text()).toBe('ATIS')
     expect(rows[0].find('.sdr-freq-row-hz').text()).toBe('124.0000 MHz')
@@ -960,12 +982,12 @@ describe('SdrPanel — frequency manager tab', () => {
     const airband = chips.find((chip) => chip.text() === 'Airband')!
     await airband.trigger('click')
     // Only the Airband-tagged frequency (ATIS) remains.
-    expect(wrapper.findAll('.sdr-freq-row-item')).toHaveLength(1)
+    expect(wrapper.findAll('#sdr-freq-list .sdr-freq-row-item')).toHaveLength(1)
     await wrapper
       .findAll('#sdr-freq-manager-groups-section .base-chip')
       .find((chip) => chip.text() === 'All')!
       .trigger('click')
-    expect(wrapper.findAll('.sdr-freq-row-item')).toHaveLength(2)
+    expect(wrapper.findAll('#sdr-freq-list .sdr-freq-row-item')).toHaveLength(2)
   })
 
   it('blocks save with validation errors and adds a new frequency once valid', async () => {
@@ -1098,9 +1120,9 @@ describe('SdrPanel — groups tab', () => {
 
   it('adds a new group', async () => {
     const { wrapper } = await mountWithGroups()
-    const input = wrapper.find('.sdr-frequency-manager-group-add-row .sdr-panel-input')
+    const input = await openAddGroupForm(wrapper)
     await input.setValue('Weather')
-    await wrapper.find('.sdr-frequency-manager-group-add-row button:last-child').trigger('click')
+    await input.trigger('keydown', { key: 'Enter' })
     await flushPromises()
     const post = fetchCalls.find((c) => c.url === '/api/sdr/groups' && c.opts?.method === 'POST')
     expect(JSON.parse(post!.opts!.body as string).name).toBe('Weather')
@@ -1108,7 +1130,8 @@ describe('SdrPanel — groups tab', () => {
 
   it('does not add a blank group name', async () => {
     const { wrapper } = await mountWithGroups()
-    await wrapper.find('.sdr-frequency-manager-group-add-row button:last-child').trigger('click')
+    const input = await openAddGroupForm(wrapper)
+    await input.trigger('keydown', { key: 'Enter' })
     await flushPromises()
     expect(fetchCalls.some((c) => c.url === '/api/sdr/groups' && c.opts?.method === 'POST')).toBe(
       false,
@@ -1117,9 +1140,7 @@ describe('SdrPanel — groups tab', () => {
 
   it('renames a group inline (PUT) and cancels editing', async () => {
     const { wrapper } = await mountWithGroups()
-    await wrapper.findAll('.sdr-group-pill-edit')[0].trigger('click')
-    await wrapper.vm.$nextTick()
-    const input = wrapper.find('.sdr-frequency-manager-group-add-row .sdr-panel-input')
+    const input = await openGroupEditor(wrapper)
     await input.setValue('Airband 2')
     await input.trigger('keydown', { key: 'Enter' })
     await flushPromises()
@@ -1129,20 +1150,15 @@ describe('SdrPanel — groups tab', () => {
 
   it('cancels an inline group edit with Escape', async () => {
     const { wrapper } = await mountWithGroups()
-    await wrapper.findAll('.sdr-group-pill-edit')[0].trigger('click')
-    await wrapper.vm.$nextTick()
-    const input = wrapper.find('.sdr-frequency-manager-group-add-row .sdr-panel-input')
+    const input = await openGroupEditor(wrapper)
     await input.trigger('keydown', { key: 'Escape' })
     await wrapper.vm.$nextTick()
-    // The CANCEL button (v-if editingGroupId !== null) disappears once editing ends.
-    const buttons = wrapper.findAll('.sdr-frequency-manager-group-add-row button')
-    expect(buttons.every((b) => b.text() !== 'CANCEL')).toBe(true)
+    expect(groupNameInput(wrapper).exists()).toBe(false)
   })
 
   it('deletes a group (DELETE)', async () => {
     const { wrapper } = await mountWithGroups()
-    await wrapper.findAll('.sdr-group-pill-del')[0].trigger('click')
-    await flushPromises()
+    await removeFirstRow(wrapper, '#sdr-group-list')
     expect(
       fetchCalls.some((c) => /\/api\/sdr\/groups\/\d+/.test(c.url) && c.opts?.method === 'DELETE'),
     ).toBe(true)
@@ -1203,8 +1219,7 @@ describe('SdrPanel — search ranges tab', () => {
       expect.objectContaining({ label: 'Air Band Edited' }),
     )
 
-    await wrapper.findAll('#sdr-search-range-list .sdr-freq-row-del')[0].trigger('click')
-    await flushPromises()
+    await removeFirstRow(wrapper, '#sdr-search-range-list')
     expect(searchApi.deleteSearchRange).toHaveBeenCalledWith(5)
   })
 
@@ -2857,7 +2872,8 @@ describe('SdrPanel — branch coverage B (modes, ranges, groups, recording)', ()
   it('does not add a blank group name via submit', async () => {
     fetchState.groups = [makeGroup()]
     const { wrapper } = await mountConnected()
-    await wrapper.find('.sdr-frequency-manager-group-add-row button:last-child').trigger('click')
+    const input = await openAddGroupForm(wrapper)
+    await input.trigger('keydown', { key: 'Enter' })
     await flushPromises()
     expect(fetchCalls.some((c) => c.url === '/api/sdr/groups' && c.opts?.method === 'POST')).toBe(
       false,
@@ -2898,8 +2914,7 @@ describe('SdrPanel — branch coverage B (modes, ranges, groups, recording)', ()
     await wrapper.find('.sdr-search-range-item-play').trigger('click') // start saved search
     await flushPromises()
     // Delete it from the SEARCH RANGES tab list.
-    await wrapper.findAll('#sdr-search-range-list .sdr-freq-row-del')[0].trigger('click')
-    await flushPromises()
+    await removeFirstRow(wrapper, '#sdr-search-range-list')
     expect(searchApi.deleteSearchRange).toHaveBeenCalledWith(5)
     expect(useSdrStore().searchSweeping).toBe(false)
   })
@@ -3517,8 +3532,7 @@ describe('SdrPanel — branch coverage F (guards & engine internals)', () => {
     await wrapper.findAll('#sdr-search-range-list .sdr-freq-row-edit')[0].trigger('click') // open editor
     await wrapper.vm.$nextTick()
     expect(wrapper.find('.sdr-freq-editing').exists()).toBe(true)
-    await wrapper.findAll('#sdr-search-range-list .sdr-freq-row-del')[0].trigger('click') // delete while editing
-    await flushPromises()
+    await removeFirstRow(wrapper, '#sdr-search-range-list')
     expect(wrapper.find('.sdr-freq-editing').exists()).toBe(false)
   })
 
@@ -3823,9 +3837,9 @@ describe('SdrPanel — branch coverage H (engine resume, validation, guards)', (
   it('adds a group via the Enter key', async () => {
     fetchState.groups = [makeGroup()]
     const { wrapper } = await mountConnected()
-    const input = wrapper.find('.sdr-frequency-manager-group-add-row .sdr-panel-input')
+    const input = await openAddGroupForm(wrapper)
     await input.setValue('Weather')
-    await input.trigger('keydown', { key: 'Enter' }) // submitGroupRow → addGroup
+    await input.trigger('keydown', { key: 'Enter' })
     await flushPromises()
     expect(fetchCalls.some((c) => c.url === '/api/sdr/groups' && c.opts?.method === 'POST')).toBe(
       true,
@@ -4054,11 +4068,9 @@ describe('SdrPanel — branch coverage J (correctly-targeted guards)', () => {
   it('rejects a blank rename of an existing group', async () => {
     fetchState.groups = [makeGroup()]
     const { wrapper } = await mountConnected()
-    await wrapper.findAll('.sdr-group-pill-edit')[0].trigger('click') // startEditGroupRow
-    await wrapper.vm.$nextTick()
-    const input = wrapper.find('.sdr-frequency-manager-group-add-row .sdr-panel-input')
+    const input = await openGroupEditor(wrapper)
     await input.setValue('   ') // blank
-    await input.trigger('keydown', { key: 'Enter' }) // submitGroupRow (editing) → blank → no PUT
+    await input.trigger('keydown', { key: 'Enter' }) // blank → no PUT
     await flushPromises()
     expect(fetchCalls.some((c) => c.url === '/api/sdr/groups/1' && c.opts?.method === 'PUT')).toBe(
       false,
@@ -4828,11 +4840,11 @@ describe('SdrPanel — if/else fall-through arms', () => {
         ? Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve({}) })
         : null
     const { wrapper } = await mountConnected()
-    const input = wrapper.find('.sdr-frequency-manager-group-add-row .sdr-panel-input')
+    const input = await openAddGroupForm(wrapper)
     await input.setValue('Weather')
-    await wrapper.find('.sdr-frequency-manager-group-add-row button:last-child').trigger('click')
+    await input.trigger('keydown', { key: 'Enter' })
     await flushPromises()
-    // Non-OK → newGroupName not cleared, no reload.
+    // Non-OK → the form stays open with the name, no reload.
     expect((input.element as HTMLInputElement).value).toBe('Weather')
   })
 

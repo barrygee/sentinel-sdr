@@ -1,6 +1,29 @@
 <template>
-  <div class="sdr-search-ranges-body">
-    <div id="sdr-search-range-list">
+  <div class="sdr-managed-list-body sdr-search-ranges-body">
+    <div
+      v-show="!(rangeEditorOpen && editingRangeId === null)"
+      class="sdr-frequency-manager-add-freq-row"
+    >
+      <button ref="addButtonRef" class="sdr-add-freq-btn" @click="openAddRange">Add Range</button>
+    </div>
+
+    <!-- Add range panel (only when adding, not editing) -->
+    <div
+      v-if="rangeEditorOpen && editingRangeId === null"
+      class="sdr-editfreq-body sdr-addfreq-body expanded"
+    >
+      <div class="sdr-addfreq-title-row">
+        <span class="sdr-scanner-section-label">ADD RANGE</span>
+      </div>
+      <SdrRangeForm
+        v-model="rangeEditor"
+        :error="rangeEditorError"
+        @save="saveRangeEditor"
+        @cancel="cancelRangeEditor"
+      />
+    </div>
+
+    <div id="sdr-search-range-list" class="sdr-managed-list">
       <div
         v-for="range in ranges"
         :key="range.id"
@@ -29,29 +52,11 @@
               >
             </div>
           </div>
-          <span class="sdr-freq-row-play-spacer" aria-hidden="true"></span>
-          <BaseIconAction
-            v-if="!(rangeEditorOpen && editingRangeId === range.id)"
-            class="sdr-freq-row-edit"
-            accessible-name="Edit range"
-            title="Edit"
-            @click.stop="toggleEditRange(range)"
-          >
-            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path
-                d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5z"
-                fill="currentColor"
-              />
-            </svg>
-          </BaseIconAction>
-          <BaseIconAction
-            class="sdr-freq-row-del"
-            accessible-name="Delete range"
-            title="Delete"
-            @click.stop="deleteRange(range.id)"
-          >
-            &#x2715;
-          </BaseIconAction>
+          <SdrRowActions
+            item-kind="range"
+            @edit="toggleEditRange(range)"
+            @remove="deleteRange(range.id)"
+          />
         </div>
 
         <!-- Inline edit form (accordion body) -->
@@ -70,29 +75,8 @@
       </div>
     </div>
 
-    <div v-if="ranges.length === 0" class="sdr-panel-empty">No search ranges defined.</div>
-
-    <div
-      v-show="!(rangeEditorOpen && editingRangeId === null)"
-      class="sdr-frequency-manager-add-freq-row"
-    >
-      <button class="sdr-add-freq-btn" @click="openAddRange">Add Range</button>
-    </div>
-
-    <!-- Add range panel (only when adding, not editing) -->
-    <div
-      v-if="rangeEditorOpen && editingRangeId === null"
-      class="sdr-editfreq-body sdr-addfreq-body expanded"
-    >
-      <div class="sdr-addfreq-title-row">
-        <span class="sdr-scanner-section-label">ADD RANGE</span>
-      </div>
-      <SdrRangeForm
-        v-model="rangeEditor"
-        :error="rangeEditorError"
-        @save="saveRangeEditor"
-        @cancel="cancelRangeEditor"
-      />
+    <div v-if="ranges.length === 0" class="sdr-panel-empty sdr-managed-list-empty">
+      No search ranges defined.
     </div>
   </div>
 </template>
@@ -114,13 +98,15 @@
  * The Add panel and the inline row editor render the same `SdrRangeForm`;
  * this tab owns its state, validation and saving.
  *
- * Its layout lives in SdrSearchRangesTab.css; the row and form chrome it
- * shares with the FREQUENCY MANAGER tab stays in SdrPanel.css.
+ * It is laid out as the FREQUENCY MANAGER tab is: the Add button or form on
+ * top, then the rows, each with its editor under it. The list's layout is in
+ * SdrManagedList.css; the row and form chrome is shared, in SdrPanel.css.
  */
+import './SdrManagedList.css'
 import './SdrSearchRangesTab.css'
 import { ref } from 'vue'
-import BaseIconAction from '@sentinel/ui/base/BaseIconAction.vue'
 import SdrRangeForm from './SdrRangeForm.vue'
+import SdrRowActions from './SdrRowActions.vue'
 import { blankRangeEditor, rangeEditorFromRange, type RangeEditorState } from './sdrRangeEditor'
 import type { SdrSearchRange } from './services/sdrSearchApi'
 import {
@@ -141,6 +127,7 @@ const emit = defineEmits<{
   (event: 'changed'): void
 }>()
 
+const addButtonRef = ref<HTMLButtonElement | null>(null)
 const rangeEditorOpen = ref(false)
 const editingRangeId = ref<number | null>(null)
 const rangeEditor = ref<RangeEditorState>(blankRangeEditor())
@@ -245,6 +232,8 @@ async function deleteRange(id: number) {
   emit('before-delete', id)
   await apiDeleteSearchRange(id)
   if (editingRangeId.value === id) cancelRangeEditor()
+  // The row's buttons go with it.
+  addButtonRef.value?.focus()
   emit('changed')
 }
 </script>
