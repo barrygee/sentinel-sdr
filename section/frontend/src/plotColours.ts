@@ -16,10 +16,12 @@ const DEFAULT_COLOURS: PlotColours = {
   traceFill: 'rgba(0,170,255,0.14)',
 }
 
+// Fainter, the wash loses its colour to the near-black ground and looks grey beside the
+// signal meter, which is this green in full.
 const MINT_COLOURS: PlotColours = {
   background: '#121315',
   trace: '#8db39c',
-  traceFill: 'rgba(141,179,156,0.14)',
+  traceFill: 'rgba(141,179,156,0.45)',
 }
 
 /**

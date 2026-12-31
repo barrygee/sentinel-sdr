@@ -2171,7 +2171,7 @@ describe('SdrWaterfall — passband shade geometry & style', () => {
       mountWaterfall()
       expect(specAccordion()._opts.fill_style).toEqual({ fillStyle: '#8db39c', opacity: 0.12 })
       const [, , layerOptions] = specPlot().calls.overlay_array[0]!
-      expect(layerOptions).toEqual({ color: '#8db39c', fillStyle: 'rgba(141,179,156,0.14)' })
+      expect(layerOptions).toEqual({ color: '#8db39c', fillStyle: 'rgba(141,179,156,0.45)' })
     } finally {
       delete document.documentElement.dataset.mapTheme
     }
