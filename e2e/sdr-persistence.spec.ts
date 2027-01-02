@@ -8,7 +8,7 @@ import { snapshotAudioContexts, startSdrPlayback, trackAudioContexts } from './s
  * a page of its own, so opening it unmounts the SDR view; the radio engine
  * lives in the always-mounted radio pane instead, with module-level singletons
  * (one AudioContext, one IQ WebSocket, one control WebSocket) that no route
- * change may tear down. The suite tests the same across its other sections.
+ * change may tear down. Sentinel tests the same across its other sections.
  *
  * Chromium needs `--autoplay-policy=no-user-gesture-required` because the
  * click that fires `tune()` is a bona fide user gesture but the resulting
